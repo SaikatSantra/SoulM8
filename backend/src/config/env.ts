@@ -16,4 +16,11 @@ export const ENV = {
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '30d',
   GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
   AI_IMAGE_PROVIDER: process.env.AI_IMAGE_PROVIDER || 'mock_or_imagen',
+  RESEND_API_KEY: process.env.RESEND_API_KEY || '',
+  SMTP_HOST: process.env.SMTP_HOST || 'smtp.gmail.com',
+  SMTP_PORT: parseInt(process.env.SMTP_PORT || '465', 10),
+  SMTP_USER: process.env.SMTP_USER || '',
+  SMTP_PASS: process.env.SMTP_PASS || '',
+  EMAIL_FROM: process.env.EMAIL_FROM || process.env.SMTP_USER || 'Soulm8 Sanctuary <onboarding@resend.dev>',
+  REQUIRE_LOGIN_OTP: process.env.REQUIRE_LOGIN_OTP !== 'false',
 };

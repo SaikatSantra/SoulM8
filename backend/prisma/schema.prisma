@@ -196,3 +196,20 @@ model AIRollingSummary {
 
   @@index([userId])
 }
+
+// ----------------------------------------------------
+// 6. Email OTP Verification Tokens
+// ----------------------------------------------------
+model EmailOtp {
+  id         String    @id @default(uuid())
+  email      String
+  codeHash   String
+  purpose    String    @default("LOGIN") // REGISTER, LOGIN
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([email, purpose])
+  @@index([expiresAt])
+}

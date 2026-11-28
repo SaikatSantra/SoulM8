@@ -19,6 +19,12 @@ class Soulm8Theme {
   static const Color backgroundDark = Color(0xFF0F0817);
   static const Color darkBackground = Color(0xFF0F0817);
 
+  // Glassmorphism Surface & Border Tokens
+  static const Color glassFill = Color(0x18FFFFFF);
+  static const Color glassFillRose = Color(0x22FF2A6D);
+  static const Color glassBorder = Color(0x33FFFFFF);
+  static const Color glassBorderRose = Color(0x55FF6584);
+
   // Dynamic Companion Accent Colors
   static const Color romanticColor = Color(0xFFFF2A6D);
   static const Color supportiveColor = Color(0xFF00E676);
@@ -100,7 +106,7 @@ class Soulm8Theme {
         ),
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: deepPlum,
+        backgroundColor: const Color(0xCC140922),
         elevation: 0,
         centerTitle: true,
         titleTextStyle: GoogleFonts.plusJakartaSans(
@@ -111,9 +117,12 @@ class Soulm8Theme {
         iconTheme: const IconThemeData(color: textLight),
       ),
       cardTheme: CardThemeData(
-        color: cardSurface,
+        color: const Color(0x16FFFFFF),
         elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: const BorderSide(color: Color(0x2AFFFFFF), width: 1),
+        ),
       ),
     );
   }

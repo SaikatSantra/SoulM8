@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme.dart';
+import '../../../core/widgets/glass_widgets.dart';
 import 'ai_chat_controller.dart';
 
 class MemoriesScreen extends ConsumerStatefulWidget {
@@ -235,7 +236,7 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
     return Scaffold(
       backgroundColor: Soulm8Theme.darkBackground,
       appBar: AppBar(
-        backgroundColor: Soulm8Theme.cardSurface,
+        backgroundColor: const Color(0xCC140922),
         title: const Text('Memory & Relationship Diary', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         actions: [
           IconButton(
@@ -245,30 +246,30 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
           ),
         ],
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: Soulm8Theme.primaryRose))
-          : SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Relationship Pulse & Closeness Card
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: Soulm8Theme.darkCardGradient,
-                      borderRadius: BorderRadius.circular(24),
-                      border: Border.all(color: Soulm8Theme.primaryRose.withOpacity(0.35)),
+      body: AmbientGlassBackground(
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator(color: Soulm8Theme.primaryRose))
+            : SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Relationship Pulse & Closeness Card (Frosted Glass)
+                    GlassContainer(
+                      borderRadius: 24,
+                      blurSigma: 20,
+                      opacity: 0.11,
+                      tintColor: Soulm8Theme.primaryRose,
+                      borderColor: Soulm8Theme.softPeach.withOpacity(0.32),
+                      padding: const EdgeInsets.all(20),
                       boxShadow: [
                         BoxShadow(
-                          color: Soulm8Theme.primaryRose.withOpacity(0.12),
-                          blurRadius: 16,
+                          color: Soulm8Theme.primaryRose.withOpacity(0.16),
+                          blurRadius: 18,
                           offset: const Offset(0, 4),
                         ),
                       ],
-                    ),
-                    child: Column(
+                      child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
@@ -558,6 +559,7 @@ class _MemoriesScreenState extends ConsumerState<MemoriesScreen> {
                 ],
               ),
             ),
+      ),
     );
   }
 }

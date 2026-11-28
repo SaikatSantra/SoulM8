@@ -21,6 +21,26 @@ export class AuthController {
     }
   }
 
+  static async verifyOtp(req: Request, res: Response): Promise<void> {
+    try {
+      const { email, otp } = req.body;
+      const result = await AuthService.verifyOtp(email, otp);
+      res.status(200).json(result);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message || 'OTP verification failed' });
+    }
+  }
+
+  static async resendOtp(req: Request, res: Response): Promise<void> {
+    try {
+      const { email } = req.body;
+      const result = await AuthService.resendOtp(email);
+      res.status(200).json(result);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message || 'Could not resend OTP' });
+    }
+  }
+
   static async getMe(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
       if (!req.user?.id) {

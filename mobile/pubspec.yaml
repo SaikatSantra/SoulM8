@@ -2,7 +2,7 @@ name: soulm8_app
 description: "Soulm8 - Emotionally Grounded Mobile AI Companion & Wellness App"
 publish_to: 'none'
 
-version: 1.0.3+4
+version: 1.0.4+5
 
 environment:
   sdk: ^3.14.0

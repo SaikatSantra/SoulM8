@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../app/theme.dart';
-import '../data/ai_companion_repository.dart';
+import '../../../core/widgets/glass_widgets.dart';
 import 'ai_chat_controller.dart';
 
 class GalleryScreen extends ConsumerStatefulWidget {
@@ -150,7 +150,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
     return Scaffold(
       backgroundColor: Soulm8Theme.darkBackground,
       appBar: AppBar(
-        backgroundColor: Soulm8Theme.cardSurface,
+        backgroundColor: const Color(0xCC140922),
         elevation: 0,
         title: const Row(
           children: [
@@ -169,7 +169,8 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
           ),
         ],
       ),
-      body: Column(
+      body: AmbientGlassBackground(
+        child: Column(
         children: [
           // Category filter pills
           SingleChildScrollView(
@@ -322,6 +323,7 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
                       ),
           ),
         ],
+      ),
       ),
     );
   }

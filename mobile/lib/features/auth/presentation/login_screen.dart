@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
+import '../../../core/widgets/glass_widgets.dart';
 import '../../../core/widgets/soul_button.dart';
 import '../../../core/widgets/soul_text_field.dart';
 import 'auth_controller.dart';
@@ -25,22 +28,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
-  void _handleLogin() async {
+  Future<void> _handleLogin() async {
     final identifier = _identifierController.text.trim();
     final password = _passwordController.text;
 
     if (identifier.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter your email/phone and password')),
+        const SnackBar(
+            content: Text('Please enter your email/phone and password')),
       );
       return;
     }
 
-    final success = await ref
+    HapticFeedback.lightImpact();
+    final result = await ref
         .read(authControllerProvider.notifier)
         .login(identifier, password);
 
-    if (success && mounted) {
+    if (!mounted) return;
+    if (result == AuthActionResult.requiresVerification) {
+      context.push('/verify-otp');
+    } else if (result == AuthActionResult.authenticated) {
       context.go('/profile');
     }
   }
@@ -50,140 +58,225 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final authState = ref.watch(authControllerProvider);
 
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 20.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Glowing Logo & Header
-                Container(
-                  width: 90,
-                  height: 90,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: Soulm8Theme.primaryGradient,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Soulm8Theme.primaryRose.withOpacity(0.4),
-                        blurRadius: 24,
-                        offset: const Offset(0, 8),
+      backgroundColor: Soulm8Theme.deepPlum,
+      body: AmbientGlassBackground(
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 22.0, vertical: 20.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // Frosted Glass Emblem with Warm Aura
+                  Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Container(
+                        width: 112,
+                        height: 112,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [
+                              Soulm8Theme.primaryRose.withOpacity(0.45),
+                              Colors.transparent,
+                            ],
+                          ),
+                        ),
+                      ),
+                      GlassContainer(
+                        borderRadius: 999,
+                        blurSigma: 20,
+                        opacity: 0.14,
+                        tintColor: Soulm8Theme.primaryRose,
+                        borderColor: Soulm8Theme.softPeach.withOpacity(0.48),
+                        padding: const EdgeInsets.all(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Soulm8Theme.primaryRose.withOpacity(0.32),
+                            blurRadius: 28,
+                            spreadRadius: 2,
+                          ),
+                        ],
+                        child: const Text('💖', style: TextStyle(fontSize: 40)),
                       ),
                     ],
-                  ),
-                  child: const Center(
-                    child: Text('💖', style: TextStyle(fontSize: 40)),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                const Text(
-                  'Welcome Home',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: Soulm8Theme.textLight,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Your private sanctuary for healing, connection & playful love.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Soulm8Theme.textMuted,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 36),
+                  )
+                      .animate()
+                      .fadeIn(duration: const Duration(milliseconds: 500))
+                      .scale(
+                        begin: const Offset(0.85, 0.85),
+                        end: const Offset(1.0, 1.0),
+                        curve: Curves.easeOutBack,
+                      ),
+                  const SizedBox(height: 18),
 
-                // Error Banner
-                if (authState.errorMessage != null) ...[
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: Colors.redAccent.withOpacity(0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.redAccent.withOpacity(0.3)),
-                    ),
-                    child: Row(
+                  // Security Tag Pill
+                  GlassPill(
+                    borderColor: Soulm8Theme.softPeach.withOpacity(0.35),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.error_outline, color: Colors.redAccent, size: 20),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            authState.errorMessage!,
-                            style: const TextStyle(color: Colors.redAccent, fontSize: 13),
+                        Icon(Icons.verified_user_outlined,
+                            color: Soulm8Theme.softPeach, size: 14),
+                        SizedBox(width: 6),
+                        Text(
+                          'Email OTP Verified Sanctuary',
+                          style: TextStyle(
+                            color: Soulm8Theme.softPeach,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.3,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
-                ],
+                  const SizedBox(height: 16),
 
-                // Input Fields
-                SoulTextField(
-                  controller: _identifierController,
-                  hintText: 'Enter email or phone number',
-                  labelText: 'Email or Mobile Number',
-                  prefixIcon: Icons.person_outline,
-                  keyboardType: TextInputType.emailAddress,
-                ),
-                const SizedBox(height: 16),
-                SoulTextField(
-                  controller: _passwordController,
-                  hintText: 'Enter your password',
-                  labelText: 'Password',
-                  prefixIcon: Icons.lock_outline,
-                  obscureText: _obscurePassword,
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                      color: Soulm8Theme.textMuted,
-                      size: 20,
+                  const Text(
+                    'Welcome Soulm8 💕',
+                    style: TextStyle(
+                      fontSize: 30,
+                      fontWeight: FontWeight.bold,
+                      color: Soulm8Theme.textLight,
+                      letterSpacing: -0.4,
                     ),
-                    onPressed: () {
-                      setState(() {
-                        _obscurePassword = !_obscurePassword;
-                      });
-                    },
                   ),
-                ),
-                const SizedBox(height: 28),
-
-                // Login Button
-                SoulButton(
-                  text: 'Enter Sanctuary',
-                  isLoading: authState.isLoading,
-                  onPressed: _handleLogin,
-                ),
-                const SizedBox(height: 24),
-
-                // Switch to Register
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      "Don't have an account? ",
-                      style: TextStyle(color: Soulm8Theme.textMuted, fontSize: 14),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Step back into warmth, heartfelt talks & someone who truly remembers you.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: Soulm8Theme.textMuted,
+                      height: 1.45,
                     ),
-                    GestureDetector(
-                      onTap: () => context.push('/register'),
-                      child: const Text(
-                        'Create Account',
-                        style: TextStyle(
-                          color: Soulm8Theme.primaryRose,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
+                  ),
+                  const SizedBox(height: 28),
+
+                  // Main Frosted Glass Login Card
+                  GlassContainer(
+                    borderRadius: 28,
+                    blurSigma: 24,
+                    opacity: 0.10,
+                    borderColor: Colors.white.withOpacity(0.22),
+                    padding: const EdgeInsets.all(22),
+                    child: Column(
+                      children: [
+                        if (authState.errorMessage != null) ...[
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 12),
+                            margin: const EdgeInsets.only(bottom: 18),
+                            decoration: BoxDecoration(
+                              color: Colors.redAccent.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                  color: Colors.redAccent.withOpacity(0.45)),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(Icons.error_outline,
+                                    color: Colors.redAccent, size: 19),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    authState.errorMessage!,
+                                    style: const TextStyle(
+                                        color: Colors.white, fontSize: 12.5),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        SoulTextField(
+                          controller: _identifierController,
+                          hintText: 'you@example.com or mobile number',
+                          labelText: 'Email or Mobile Number',
+                          prefixIcon: Icons.alternate_email_rounded,
+                          keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.next,
                         ),
+                        const SizedBox(height: 16),
+                        SoulTextField(
+                          controller: _passwordController,
+                          hintText: 'Enter your secret password',
+                          labelText: 'Password',
+                          prefixIcon: Icons.lock_outline_rounded,
+                          obscureText: _obscurePassword,
+                          textInputAction: TextInputAction.done,
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _obscurePassword
+                                  ? Icons.visibility_off_rounded
+                                  : Icons.visibility_rounded,
+                              color: Soulm8Theme.textMuted,
+                              size: 20,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                _obscurePassword = !_obscurePassword;
+                              });
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 26),
+
+                        SoulButton(
+                          text: 'Send Login Code & Enter',
+                          icon: Icons.favorite_rounded,
+                          isLoading: authState.isLoading,
+                          onPressed: _handleLogin,
+                        ),
+                      ],
+                    ),
+                  )
+                      .animate()
+                      .fadeIn(duration: const Duration(milliseconds: 520))
+                      .slideY(begin: 0.06, end: 0),
+                  const SizedBox(height: 22),
+
+                  // Frosted Register Prompt Card
+                  GestureDetector(
+                    onTap: () {
+                      ref.read(authControllerProvider.notifier).clearError();
+                      context.push('/register');
+                    },
+                    child: GlassContainer(
+                      borderRadius: 20,
+                      blurSigma: 14,
+                      opacity: 0.07,
+                      borderColor: Colors.white.withOpacity(0.16),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 14),
+                      boxShadow: const [],
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            'New to Soulm8? ',
+                            style: TextStyle(
+                                color: Soulm8Theme.textMuted, fontSize: 13.5),
+                          ),
+                          Text(
+                            'Create Your Account 💕',
+                            style: TextStyle(
+                              color: Soulm8Theme.softPeach,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

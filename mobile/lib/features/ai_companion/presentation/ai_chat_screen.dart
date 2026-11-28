@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../core/widgets/dynamic_mode_badge.dart';
+import '../../../core/widgets/glass_widgets.dart';
 import '../../../core/utils/media_picker_helper.dart';
 import '../../auth/presentation/auth_controller.dart';
 import 'ai_chat_controller.dart';
@@ -365,14 +366,7 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
           ),
         ],
       ),
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF140822), Color(0xFF0A0410)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
+      body: AmbientGlassBackground(
         child: Stack(
           children: [
             // Ambient Seductive Glow Orbs in Background
@@ -404,18 +398,19 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
             // Main Chat Column
             Column(
               children: [
-                // Relationship Level & Closeness Banner
+                // Relationship Level & Closeness Banner (Glassy)
                 if (chatState.relationshipPulse != null) ...[
                   GestureDetector(
                     onTap: () => context.push('/memories'),
-                    child: Container(
-                      margin: const EdgeInsets.only(left: 14, right: 14, top: 6, bottom: 2),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: Soulm8Theme.cardSurface.withOpacity(0.85),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Soulm8Theme.primaryRose.withOpacity(0.3)),
-                      ),
+                    child: GlassContainer(
+                      margin: const EdgeInsets.only(left: 14, right: 14, top: 8, bottom: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                      borderRadius: 18,
+                      blurSigma: 14,
+                      opacity: 0.10,
+                      tintColor: Soulm8Theme.primaryRose,
+                      borderColor: Soulm8Theme.softPeach.withOpacity(0.28),
+                      boxShadow: const [],
                       child: Row(
                         children: [
                           const Icon(Icons.favorite, color: Soulm8Theme.primaryRose, size: 16),
@@ -975,31 +970,28 @@ class _AIChatScreenState extends ConsumerState<AIChatScreen> {
                             ),
                 ),
 
-                // Floating Sensual Capsule Input Bar
+                // Floating Glassy Capsule Input Bar
                 Container(
                   padding: const EdgeInsets.fromLTRB(14, 6, 14, 14),
-                  child: Container(
+                  child: GlassContainer(
+                    borderRadius: 32,
+                    blurSigma: 20,
+                    opacity: 0.12,
+                    tintColor: Soulm8Theme.primaryRose,
+                    borderColor: Colors.white.withOpacity(0.24),
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1B0F2A),
-                      borderRadius: BorderRadius.circular(32),
-                      border: Border.all(
-                        color: Soulm8Theme.primaryRose.withOpacity(0.35),
-                        width: 1.2,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.35),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
                       ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.4),
-                          blurRadius: 16,
-                          offset: const Offset(0, 4),
-                        ),
-                        BoxShadow(
-                          color: Soulm8Theme.primaryRose.withOpacity(0.15),
-                          blurRadius: 12,
-                          spreadRadius: 1,
-                        ),
-                      ],
-                    ),
+                      BoxShadow(
+                        color: Soulm8Theme.primaryRose.withOpacity(0.16),
+                        blurRadius: 14,
+                        spreadRadius: 1,
+                      ),
+                    ],
                     child: Row(
                       children: [
                         // Photo Moment Button

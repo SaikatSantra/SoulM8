@@ -19,11 +19,14 @@ class AuthRepository {
       );
 
       final data = Map<String, dynamic>.from(response.data as Map);
-      final token = data['token'] as String;
-      final user = Map<String, dynamic>.from(data['user'] as Map);
 
-      await SecureStorageService.saveToken(token);
-      await SecureStorageService.saveUserRaw(jsonEncode(user));
+      // Only save session if backend didn't require Email OTP verification
+      if (data['requiresVerification'] != true && data['token'] != null && data['user'] != null) {
+        final token = data['token'] as String;
+        final user = Map<String, dynamic>.from(data['user'] as Map);
+        await SecureStorageService.saveToken(token);
+        await SecureStorageService.saveUserRaw(jsonEncode(user));
+      }
 
       return data;
     } on DioException catch (e) {
@@ -50,8 +53,37 @@ class AuthRepository {
           'password': password,
           'displayName': displayName.trim(),
           if (bio != null) 'bio': bio.trim(),
-          'companionName': companionName ?? 'Soulie',
+          'companionName': companionName ?? 'Mira',
           'companionGender': companionGender ?? 'female',
+        },
+      );
+
+      final data = Map<String, dynamic>.from(response.data as Map);
+
+      if (data['requiresVerification'] != true && data['token'] != null && data['user'] != null) {
+        final token = data['token'] as String;
+        final user = Map<String, dynamic>.from(data['user'] as Map);
+        await SecureStorageService.saveToken(token);
+        await SecureStorageService.saveUserRaw(jsonEncode(user));
+      }
+
+      return data;
+    } on DioException catch (e) {
+      final errorMsg = e.response?.data?['error'] ?? 'Registration failed. Please try again.';
+      throw Exception(errorMsg);
+    }
+  }
+
+  Future<Map<String, dynamic>> verifyOtp({
+    required String email,
+    required String otp,
+  }) async {
+    try {
+      final response = await ApiClient.client.post(
+        ApiConstants.verifyOtp,
+        data: {
+          'email': email.trim().toLowerCase(),
+          'otp': otp.trim(),
         },
       );
 
@@ -64,7 +96,20 @@ class AuthRepository {
 
       return data;
     } on DioException catch (e) {
-      final errorMsg = e.response?.data?['error'] ?? 'Registration failed. Please try again.';
+      final errorMsg = e.response?.data?['error'] ?? 'Verification failed. Please check your code.';
+      throw Exception(errorMsg);
+    }
+  }
+
+  Future<Map<String, dynamic>> resendOtp({required String email}) async {
+    try {
+      final response = await ApiClient.client.post(
+        ApiConstants.resendOtp,
+        data: {'email': email.trim().toLowerCase()},
+      );
+      return Map<String, dynamic>.from(response.data as Map);
+    } on DioException catch (e) {
+      final errorMsg = e.response?.data?['error'] ?? 'Could not resend verification code.';
       throw Exception(errorMsg);
     }
   }

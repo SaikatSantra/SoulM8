@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../app/theme.dart';
 import '../../../core/network/socket_client.dart';
 import '../../../core/widgets/dynamic_mode_badge.dart';
+import '../../../core/widgets/glass_widgets.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../friends/presentation/friends_controller.dart';
 import '../../ai_companion/presentation/companion_settings_dialog.dart';
@@ -120,7 +121,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final displayedFriends = _filterOnlyStartedChats ? activeChats : allFriends;
 
     return Scaffold(
+      backgroundColor: Soulm8Theme.deepPlum,
       appBar: AppBar(
+        backgroundColor: const Color(0xCC140922),
         title: const Text('Soulm8 Sanctuary'),
         actions: [
           IconButton(
@@ -138,26 +141,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: () async {
-          await ref.read(friendsControllerProvider.notifier).loadFriends();
-          await ref.read(authControllerProvider.notifier).checkInitialAuth();
-        },
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // User Profile Header Card
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  gradient: Soulm8Theme.darkCardGradient,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Colors.white.withOpacity(0.06)),
-                ),
-                child: Row(
+      body: AmbientGlassBackground(
+        child: RefreshIndicator(
+          onRefresh: () async {
+            await ref.read(friendsControllerProvider.notifier).loadFriends();
+            await ref.read(authControllerProvider.notifier).checkInitialAuth();
+          },
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // User Profile Header Card (Frosted Glass)
+                GlassContainer(
+                  borderRadius: 26,
+                  blurSigma: 20,
+                  opacity: 0.10,
+                  borderColor: Colors.white.withOpacity(0.20),
+                  padding: const EdgeInsets.all(18),
+                  child: Row(
                   children: [
                     GestureDetector(
                       onTap: _openEditProfile,
@@ -230,25 +233,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ),
               const SizedBox(height: 20),
 
-              // AI COMPANION HERO CARD
-              Container(
+              // AI COMPANION HERO CARD (Frosted Rose Glass)
+              GlassContainer(
+                borderRadius: 26,
+                blurSigma: 22,
+                opacity: 0.12,
+                tintColor: Soulm8Theme.primaryRose,
+                borderColor: Soulm8Theme.softPeach.withOpacity(0.32),
                 padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF3B1E38), Color(0xFF24142D)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+                boxShadow: [
+                  BoxShadow(
+                    color: Soulm8Theme.primaryRose.withOpacity(0.18),
+                    blurRadius: 22,
+                    offset: const Offset(0, 6),
                   ),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: Soulm8Theme.primaryRose.withOpacity(0.3)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Soulm8Theme.primaryRose.withOpacity(0.15),
-                      blurRadius: 18,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
-                ),
+                ],
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -365,12 +364,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              Container(
-                decoration: BoxDecoration(
-                  color: Soulm8Theme.cardSurface,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: Colors.white12),
-                ),
+              GlassContainer(
+                borderRadius: 18,
+                blurSigma: 14,
+                opacity: 0.08,
+                borderColor: Colors.white.withOpacity(0.18),
+                boxShadow: const [],
                 child: TextField(
                   controller: _searchController,
                   onChanged: (val) {
@@ -574,16 +573,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       }
                     }
 
-                    return Container(
-                      decoration: BoxDecoration(
-                        color: Soulm8Theme.cardSurface,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: unreadCount > 0
-                              ? Soulm8Theme.primaryRose.withOpacity(0.3)
-                              : Colors.white.withOpacity(0.05),
-                        ),
-                      ),
+                    return GlassContainer(
+                      borderRadius: 20,
+                      blurSigma: 14,
+                      opacity: 0.08,
+                      tintColor: unreadCount > 0 ? Soulm8Theme.primaryRose : Colors.white,
+                      borderColor: unreadCount > 0
+                          ? Soulm8Theme.primaryRose.withOpacity(0.42)
+                          : Colors.white.withOpacity(0.14),
+                      boxShadow: const [],
                       child: ListTile(
                         onTap: () => _openChatWithUser(friend),
                         leading: CircleAvatar(
@@ -674,6 +672,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
