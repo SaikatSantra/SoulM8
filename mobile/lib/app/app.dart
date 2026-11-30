@@ -13,7 +13,7 @@ class Soulm8App extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Soulm8',
       debugShowCheckedModeBanner: false,
-      theme: Soulm8Theme.darkTheme,
+      theme: Soulm8Theme.glassTheme,
       routerConfig: router,
     );
   }

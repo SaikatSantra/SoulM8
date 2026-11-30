@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme.dart';
 import '../../../core/utils/media_picker_helper.dart';
+import '../../../core/widgets/glass_widgets.dart';
+import '../../../core/widgets/soul_button.dart';
+import '../../../core/widgets/soul_text_field.dart';
 import '../../auth/presentation/auth_controller.dart';
 
 class EditProfileDialog extends ConsumerStatefulWidget {
@@ -53,7 +56,8 @@ class _EditProfileDialogState extends ConsumerState<EditProfileDialog> {
   Future<void> _pickAvatarFromMobile() async {
     setState(() => _isUploading = true);
     try {
-      final uploadedUrl = await MediaPickerHelper.pickAndUploadImage(folder: 'avatars');
+      final uploadedUrl =
+          await MediaPickerHelper.pickAndUploadImage(folder: 'avatars');
       if (uploadedUrl != null && mounted) {
         setState(() {
           _selectedAvatarUrl = uploadedUrl;
@@ -69,7 +73,9 @@ class _EditProfileDialogState extends ConsumerState<EditProfileDialog> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Upload failed: $e'), backgroundColor: Colors.redAccent),
+          SnackBar(
+              content: Text('Upload failed: $e'),
+              backgroundColor: Colors.redAccent),
         );
       }
     } finally {
@@ -109,197 +115,175 @@ class _EditProfileDialogState extends ConsumerState<EditProfileDialog> {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: Soulm8Theme.deepPlum,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Edit Your Profile',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white54),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            // Profile Picture Preview & Selector
-            Center(
-              child: Stack(
-                alignment: Alignment.bottomRight,
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+      child: GlassContainer(
+        borderRadius: 28,
+        blurSigma: 24,
+        opacity: 0.94,
+        borderColor: Colors.white,
+        padding: const EdgeInsets.all(22),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  InkWell(
-                    onTap: _isUploading ? null : _pickAvatarFromMobile,
-                    borderRadius: BorderRadius.circular(46),
-                    child: CircleAvatar(
-                      radius: 46,
-                      backgroundColor: Soulm8Theme.primaryRose.withOpacity(0.3),
-                      backgroundImage: NetworkImage(_selectedAvatarUrl),
-                      onBackgroundImageError: (_, __) {},
-                      child: _isUploading
-                          ? const CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
-                          : (_selectedAvatarUrl.isEmpty
-                              ? const Icon(Icons.person, color: Colors.white, size: 40)
-                              : null),
+                  const Text(
+                    'Edit Your Profile',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: Soulm8Theme.inkPrimary,
                     ),
                   ),
-                  InkWell(
-                    onTap: _isUploading ? null : _pickAvatarFromMobile,
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
-                      padding: const EdgeInsets.all(6),
-                      decoration: const BoxDecoration(
-                        color: Soulm8Theme.primaryRose,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.camera_alt, color: Colors.white, size: 16),
-                    ),
+                  GlassIconButton(
+                    icon: Icons.close_rounded,
+                    size: 34,
+                    onTap: () => Navigator.of(context).pop(),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 8),
-            Center(
-              child: TextButton.icon(
-                onPressed: _isUploading ? null : _pickAvatarFromMobile,
-                icon: const Icon(Icons.photo_library_rounded, size: 16, color: Soulm8Theme.accentGold),
-                label: const Text(
-                  'Upload Photo from Mobile Gallery',
-                  style: TextStyle(color: Soulm8Theme.accentGold, fontSize: 13, fontWeight: FontWeight.w600),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
+              const SizedBox(height: 16),
 
-            // Curated Avatar Preset Selector
-            const Text(
-              'Choose Avatar Preset',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Soulm8Theme.softPeach),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 52,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: _avatarPresets.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (context, idx) {
-                  final preset = _avatarPresets[idx];
-                  final isSelected = _selectedAvatarUrl == preset;
-
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _selectedAvatarUrl = preset;
-                        _avatarUrlController.text = preset;
-                      });
-                    },
-                    child: Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: isSelected ? Soulm8Theme.primaryRose : Colors.white24,
-                          width: isSelected ? 3 : 1,
-                        ),
-                      ),
+              Center(
+                child: Stack(
+                  alignment: Alignment.bottomRight,
+                  children: [
+                    InkWell(
+                      onTap: _isUploading ? null : _pickAvatarFromMobile,
+                      borderRadius: BorderRadius.circular(46),
                       child: CircleAvatar(
-                        radius: 24,
-                        backgroundImage: NetworkImage(preset),
+                        radius: 44,
+                        backgroundColor:
+                            Soulm8Theme.primaryRose.withValues(alpha: 0.14),
+                        backgroundImage: NetworkImage(_selectedAvatarUrl),
+                        onBackgroundImageError: (_, __) {},
+                        child: _isUploading
+                            ? const CircularProgressIndicator(
+                                color: Soulm8Theme.primaryRose, strokeWidth: 2)
+                            : (_selectedAvatarUrl.isEmpty
+                                ? const Icon(Icons.person,
+                                    color: Soulm8Theme.primaryRose, size: 40)
+                                : null),
                       ),
                     ),
-                  );
+                    InkWell(
+                      onTap: _isUploading ? null : _pickAvatarFromMobile,
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          gradient: Soulm8Theme.roseGradient,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 1.5),
+                        ),
+                        child: const Icon(Icons.camera_alt_rounded,
+                            color: Colors.white, size: 15),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              Center(
+                child: TextButton.icon(
+                  onPressed: _isUploading ? null : _pickAvatarFromMobile,
+                  icon: const Icon(Icons.photo_library_rounded,
+                      size: 16, color: Soulm8Theme.primaryRose),
+                  label: const Text(
+                    'Upload Photo from Mobile Gallery',
+                    style: TextStyle(
+                        color: Soulm8Theme.primaryRose,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              const Text(
+                'Choose Avatar Preset',
+                style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Soulm8Theme.inkPrimary),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 52,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: _avatarPresets.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  itemBuilder: (context, idx) {
+                    final preset = _avatarPresets[idx];
+                    final isSelected = _selectedAvatarUrl == preset;
+
+                    return GestureDetector(
+                      onTap: () {
+                        setState(() {
+                          _selectedAvatarUrl = preset;
+                          _avatarUrlController.text = preset;
+                        });
+                      },
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: isSelected
+                                ? Soulm8Theme.primaryRose
+                                : Soulm8Theme.hairlineBorder,
+                            width: isSelected ? 2.8 : 1,
+                          ),
+                        ),
+                        child: CircleAvatar(
+                          radius: 23,
+                          backgroundImage: NetworkImage(preset),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 14),
+
+              SoulTextField(
+                controller: _avatarUrlController,
+                hintText: 'https://...',
+                labelText: 'Or Paste Custom Image URL',
+                prefixIcon: Icons.link_rounded,
+                onChanged: (val) {
+                  if (val.trim().isNotEmpty) {
+                    setState(() => _selectedAvatarUrl = val.trim());
+                  }
                 },
               ),
-            ),
-            const SizedBox(height: 14),
-
-            // Custom Avatar URL Input
-            TextField(
-              controller: _avatarUrlController,
-              onChanged: (val) {
-                if (val.trim().isNotEmpty) {
-                  setState(() => _selectedAvatarUrl = val.trim());
-                }
-              },
-              style: const TextStyle(color: Colors.white, fontSize: 13),
-              decoration: InputDecoration(
-                labelText: 'Or Paste Custom Image URL',
-                labelStyle: const TextStyle(color: Soulm8Theme.textMuted, fontSize: 12),
-                filled: true,
-                fillColor: Soulm8Theme.cardSurface,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Display Name Field
-            TextField(
-              controller: _nameController,
-              style: const TextStyle(color: Colors.white, fontSize: 14),
-              decoration: InputDecoration(
+              const SizedBox(height: 14),
+              SoulTextField(
+                controller: _nameController,
+                hintText: 'Your display name',
                 labelText: 'Display Name',
-                labelStyle: const TextStyle(color: Soulm8Theme.textMuted, fontSize: 13),
-                prefixIcon: const Icon(Icons.person_outline, color: Soulm8Theme.softPeach, size: 20),
-                filled: true,
-                fillColor: Soulm8Theme.cardSurface,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                prefixIcon: Icons.person_outline_rounded,
               ),
-            ),
-            const SizedBox(height: 14),
+              const SizedBox(height: 14),
+              SoulTextField(
+                controller: _bioController,
+                hintText: 'A short note about you...',
+                labelText: 'Bio / Sanctuary Note',
+                prefixIcon: Icons.edit_note_rounded,
+              ),
+              const SizedBox(height: 22),
 
-            // Bio Field
-            TextField(
-              controller: _bioController,
-              maxLines: 2,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
-              decoration: InputDecoration(
-                labelText: 'Bio / Emotional Sanctuary Note',
-                labelStyle: const TextStyle(color: Soulm8Theme.textMuted, fontSize: 13),
-                prefixIcon: const Icon(Icons.edit_note, color: Soulm8Theme.softPeach, size: 20),
-                filled: true,
-                fillColor: Soulm8Theme.cardSurface,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+              SoulButton(
+                text: 'Save Changes',
+                isLoading: _isSaving,
+                onPressed: _saveProfile,
               ),
-            ),
-            const SizedBox(height: 24),
-
-            // Save Button
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Soulm8Theme.primaryRose,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-                onPressed: _isSaving ? null : _saveProfile,
-                child: _isSaving
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                      )
-                    : const Text(
-                        'Save Changes',
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15),
-                      ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

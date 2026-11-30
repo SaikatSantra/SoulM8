@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../../app/theme.dart';
+import '../../../core/constants/api_constants.dart';
 import '../../../core/utils/media_picker_helper.dart';
+import '../../../core/widgets/glass_widgets.dart';
+import '../../../core/widgets/soul_button.dart';
+import '../../../core/widgets/soul_text_field.dart';
 import '../data/ai_companion_repository.dart';
 import '../../auth/presentation/auth_controller.dart';
 
@@ -25,7 +29,7 @@ class CompanionSettingsDialog extends ConsumerStatefulWidget {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => CompanionSettingsDialog(
+      builder: (_) => CompanionSettingsDialog(
         initialProfile: initialProfile,
         onUpdated: onUpdated,
       ),
@@ -33,76 +37,96 @@ class CompanionSettingsDialog extends ConsumerStatefulWidget {
   }
 
   @override
-  ConsumerState<CompanionSettingsDialog> createState() => _CompanionSettingsDialogState();
+  ConsumerState<CompanionSettingsDialog> createState() =>
+      _CompanionSettingsDialogState();
 }
 
-class _CompanionSettingsDialogState extends ConsumerState<CompanionSettingsDialog> {
+class _CompanionSettingsDialogState
+    extends ConsumerState<CompanionSettingsDialog> {
+  final AICompanionRepository _repository = AICompanionRepository();
+
   late TextEditingController _nameController;
   late String _selectedGender;
   String? _selectedAvatarUrl;
   bool _isSaving = false;
   bool _isUploading = false;
 
-  final _repository = AICompanionRepository();
+  static String _modelUrl(String filename) =>
+      '${ApiConstants.socketUrl}/models/$filename';
 
-  // Model preset avatars
-  final List<Map<String, String>> _avatarPresets = [
-    {
-      'name': 'Mira (Black Saree)',
-      'url': 'http://localhost:5000/models/mira_black_saree.jpg',
-      'gender': 'female',
-    },
-    {
-      'name': 'Mira (Silk Saree)',
-      'url': 'http://localhost:5000/models/mira_traditional_saree.jpg',
-      'gender': 'female',
-    },
-    {
-      'name': 'Mira (Red Lace)',
-      'url': 'http://localhost:5000/models/mira_red_lace_nighty.jpg',
-      'gender': 'female',
-    },
-    {
-      'name': 'Mira (White Lace)',
-      'url': 'http://localhost:5000/models/mira_white_lace_nighty.jpg',
-      'gender': 'female',
-    },
-    {
-      'name': 'Kabir (Handsome)',
-      'url': 'http://localhost:5000/models/kabir_male_model.jpg',
-      'gender': 'male',
-    },
-    {
-      'name': 'Kabir (Royal Kurta)',
-      'url': 'http://localhost:5000/models/kabir_traditional_kurta.jpg',
-      'gender': 'male',
-    },
-    {
-      'name': 'Kabir (Linen Shirt)',
-      'url': 'http://localhost:5000/models/kabir_casual_shirt.jpg',
-      'gender': 'male',
-    },
-    {
-      'name': 'Aria / Elena',
-      'url': 'http://localhost:5000/models/foreign_female_model.jpg',
-      'gender': 'transgender',
-    },
-  ];
+  static String _normalizeUrl(String? url) {
+    if (url == null || url.isEmpty) return '';
+    if (url.startsWith('http://localhost:5000')) {
+      return '${ApiConstants.socketUrl}${url.substring('http://localhost:5000'.length)}';
+    }
+    if (url.startsWith('/')) {
+      return '${ApiConstants.socketUrl}$url';
+    }
+    return url;
+  }
+
+  List<Map<String, String>> get _avatarPresets => [
+        {
+          'label': 'Midnight Saree',
+          'url': _modelUrl('mira_black_saree.jpg'),
+          'gender': 'female',
+        },
+        {
+          'label': 'Festive Saree',
+          'url': _modelUrl('mira_traditional_saree.jpg'),
+          'gender': 'female',
+        },
+        {
+          'label': 'Crimson Lace',
+          'url': _modelUrl('mira_red_lace_nighty.jpg'),
+          'gender': 'female',
+        },
+        {
+          'label': 'Dreamy White',
+          'url': _modelUrl('mira_white_lace_nighty.jpg'),
+          'gender': 'female',
+        },
+        {
+          'label': 'Handsome Kabir',
+          'url': _modelUrl('kabir_male_model.jpg'),
+          'gender': 'male',
+        },
+        {
+          'label': 'Royal Kurta',
+          'url': _modelUrl('kabir_traditional_kurta.jpg'),
+          'gender': 'male',
+        },
+        {
+          'label': 'Casual Evening',
+          'url': _modelUrl('kabir_casual_shirt.jpg'),
+          'gender': 'male',
+        },
+        {
+          'label': 'Aria Glam',
+          'url': _modelUrl('foreign_female_model.jpg'),
+          'gender': 'transgender',
+        },
+      ];
 
   @override
   void initState() {
     super.initState();
     final profile = widget.initialProfile ?? {};
-    _selectedGender = (profile['gender'] ?? 'female').toString().toLowerCase();
-    final defaultName = _selectedGender == 'male' ? 'Kabir' : (_selectedGender == 'transgender' ? 'Aria' : 'Mira');
+    _selectedGender =
+        (profile['gender'] ?? 'female').toString().toLowerCase();
+    final defaultName = _selectedGender == 'male'
+        ? 'Kabir'
+        : (_selectedGender == 'transgender' ? 'Aria' : 'Mira');
     _nameController = TextEditingController(text: profile['name'] ?? defaultName);
-    _selectedAvatarUrl = profile['avatarUrl'] ?? _getDefaultAvatarForGender(_selectedGender);
+    final rawAvatar = _normalizeUrl(profile['avatarUrl']?.toString());
+    _selectedAvatarUrl =
+        rawAvatar.isNotEmpty ? rawAvatar : _getDefaultAvatarForGender(_selectedGender);
   }
 
   String _getDefaultAvatarForGender(String gender) {
-    if (gender == 'male') return 'http://localhost:5000/models/kabir_male_model.jpg';
-    if (gender == 'transgender') return 'http://localhost:5000/models/foreign_female_model.jpg';
-    return 'http://localhost:5000/models/mira_traditional_saree.jpg';
+    if (gender == 'male') return _modelUrl('kabir_male_model.jpg');
+    if (gender == 'transgender') return _modelUrl('foreign_female_model.jpg');
+    return _modelUrl('mira_traditional_saree.jpg');
   }
 
   @override
@@ -114,22 +138,25 @@ class _CompanionSettingsDialogState extends ConsumerState<CompanionSettingsDialo
   Future<void> _pickCustomAvatar() async {
     setState(() => _isUploading = true);
     try {
-      final uploadedUrl = await MediaPickerHelper.pickAndUploadImage(folder: 'avatars');
+      final uploadedUrl =
+          await MediaPickerHelper.pickAndUploadImage(folder: 'avatars');
       if (uploadedUrl != null && mounted) {
         setState(() {
-          _selectedAvatarUrl = uploadedUrl;
+          _selectedAvatarUrl = _normalizeUrl(uploadedUrl);
         });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Avatar uploaded successfully! 💕'),
-            backgroundColor: Soulm8Theme.primaryRose,
           ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Upload failed: $e'), backgroundColor: Colors.redAccent),
+          SnackBar(
+            content: Text('Upload failed: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
         );
       }
     } finally {
@@ -137,11 +164,11 @@ class _CompanionSettingsDialogState extends ConsumerState<CompanionSettingsDialo
     }
   }
 
-  Future<void> _saveCompanionSettings() async {
+  Future<void> _saveSettings() async {
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a companion name')),
+        const SnackBar(content: Text('Please give your companion a name')),
       );
       return;
     }
@@ -154,9 +181,7 @@ class _CompanionSettingsDialogState extends ConsumerState<CompanionSettingsDialo
         avatarUrl: _selectedAvatarUrl,
       );
 
-      // Refresh auth/user state
       ref.read(authControllerProvider.notifier).checkInitialAuth();
-
       widget.onUpdated?.call();
 
       if (mounted) {
@@ -164,14 +189,16 @@ class _CompanionSettingsDialogState extends ConsumerState<CompanionSettingsDialo
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Updated to $name ($_selectedGender) 💕'),
-            backgroundColor: Soulm8Theme.primaryRose,
           ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Save error: $e'), backgroundColor: Colors.redAccent),
+          SnackBar(
+            content: Text('Update failed: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
         );
       }
     } finally {
@@ -181,327 +208,291 @@ class _CompanionSettingsDialogState extends ConsumerState<CompanionSettingsDialo
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.9,
-      ),
-      decoration: const BoxDecoration(
-        color: Soulm8Theme.cardSurface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        border: Border(
-          top: BorderSide(color: Soulm8Theme.primaryRose, width: 1.5),
-        ),
-      ),
-      child: SafeArea(
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: GlassContainer(
+        borderRadius: 30,
+        opacity: 0.92,
+        blurSigma: 26,
+        margin: const EdgeInsets.fromLTRB(10, 40, 10, 10),
+        padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
         child: SingleChildScrollView(
-          padding: EdgeInsets.only(
-            left: 24,
-            right: 24,
-            top: 20,
-            bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-          ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Top Drag handle
+              // Handle
               Center(
                 child: Container(
-                  width: 48,
+                  width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: BorderRadius.circular(2),
+                    color: Soulm8Theme.inkSecondary.withValues(alpha: 0.25),
+                    borderRadius: BorderRadius.circular(4),
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
 
-              // Title Header
+              // Header
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      gradient: Soulm8Theme.roseGradient,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 20),
-                  ),
-                  const SizedBox(width: 14),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Customize Your AI Partner',
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                  const Row(
+                    children: [
+                      IridescentGlassOrb(size: 32, animate: false),
+                      SizedBox(width: 10),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Customize Companion',
+                            style: TextStyle(
+                              color: Soulm8Theme.inkPrimary,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                            ),
                           ),
-                        ),
-                        SizedBox(height: 3),
-                        Text(
-                          'Choose name, gender acting persona, and portrait',
-                          style: TextStyle(fontSize: 12, color: Soulm8Theme.textMuted),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              // Current Avatar Preview
-              Center(
-                child: Stack(
-                  children: [
-                    Container(
-                      width: 110,
-                      height: 110,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Soulm8Theme.primaryRose, width: 2.5),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Soulm8Theme.primaryRose.withOpacity(0.35),
-                            blurRadius: 18,
-                            spreadRadius: 2,
+                          Text(
+                            'Name, acting persona & portrait',
+                            style: TextStyle(
+                              color: Soulm8Theme.inkSecondary,
+                              fontSize: 12,
+                            ),
                           ),
                         ],
                       ),
-                      child: ClipOval(
-                        child: _selectedAvatarUrl != null && _selectedAvatarUrl!.isNotEmpty
-                            ? CachedNetworkImage(
-                                imageUrl: _selectedAvatarUrl!,
-                                fit: BoxFit.cover,
-                                placeholder: (context, url) => Container(
-                                  color: Soulm8Theme.backgroundDark,
-                                  child: const Center(
-                                    child: CircularProgressIndicator(color: Soulm8Theme.primaryRose, strokeWidth: 2),
-                                  ),
-                                ),
-                                errorWidget: (context, url, error) => Container(
-                                  color: Soulm8Theme.backgroundDark,
-                                  child: const Icon(Icons.person, color: Colors.white54, size: 48),
-                                ),
+                    ],
+                  ),
+                  GlassIconButton(
+                    icon: Icons.close_rounded,
+                    size: 36,
+                    onTap: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+
+              // Avatar Preview & Custom Upload
+              Center(
+                child: Stack(
+                  alignment: Alignment.bottomRight,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: Soulm8Theme.roseGradient,
+                      ),
+                      child: CircleAvatar(
+                        radius: 44,
+                        backgroundColor: Colors.white,
+                        backgroundImage: (_selectedAvatarUrl != null &&
+                                _selectedAvatarUrl!.isNotEmpty)
+                            ? CachedNetworkImageProvider(_selectedAvatarUrl!)
+                            : null,
+                        child: (_selectedAvatarUrl == null ||
+                                _selectedAvatarUrl!.isEmpty)
+                            ? const Icon(
+                                Icons.person_rounded,
+                                size: 40,
+                                color: Soulm8Theme.inkSecondary,
                               )
-                            : Container(
-                                color: Soulm8Theme.backgroundDark,
-                                child: const Icon(Icons.person, color: Colors.white54, size: 48),
-                              ),
+                            : null,
                       ),
                     ),
-                    if (_isUploading)
-                      Positioned.fill(
-                        child: Container(
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.black.withOpacity(0.6),
-                          ),
-                          child: const Center(
-                            child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                          ),
+                    GestureDetector(
+                      onTap: _isUploading ? null : _pickCustomAvatar,
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          gradient: Soulm8Theme.roseGradient,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
                         ),
-                      ),
-                    Positioned(
-                      bottom: 0,
-                      right: 0,
-                      child: InkWell(
-                        onTap: _isUploading ? null : _pickCustomAvatar,
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            gradient: Soulm8Theme.roseGradient,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 1.5),
-                          ),
-                          child: const Icon(Icons.camera_alt_rounded, color: Colors.white, size: 16),
-                        ),
+                        child: _isUploading
+                            ? const SizedBox(
+                                width: 14,
+                                height: 14,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.camera_alt_rounded,
+                                size: 15,
+                                color: Colors.white,
+                              ),
                       ),
                     ),
                   ],
                 ),
               ),
               const SizedBox(height: 10),
+
               Center(
                 child: TextButton.icon(
                   onPressed: _isUploading ? null : _pickCustomAvatar,
-                  icon: const Icon(Icons.photo_library_rounded, size: 16, color: Soulm8Theme.accentGold),
-                  label: const Text(
-                    'Upload Photo from Mobile Gallery',
-                    style: TextStyle(color: Soulm8Theme.accentGold, fontSize: 13, fontWeight: FontWeight.w600),
+                  icon: const Icon(
+                    Icons.add_photo_alternate_outlined,
+                    color: Soulm8Theme.primaryRose,
+                    size: 18,
+                  ),
+                  label: Text(
+                    _isUploading
+                        ? 'Uploading...'
+                        : 'Upload Photo from Mobile Gallery',
+                    style: const TextStyle(
+                      color: Soulm8Theme.orchidDeep,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
 
-              // Companion Name Field
-              const Text(
-                'Companion Name',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white70),
-              ),
-              const SizedBox(height: 8),
-              TextField(
+              // Companion Name Input
+              SoulTextField(
                 controller: _nameController,
-                style: const TextStyle(color: Colors.white, fontSize: 15),
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: Soulm8Theme.backgroundDark.withOpacity(0.7),
-                  hintText: 'e.g. Mira, Kabir, Aria...',
-                  hintStyle: const TextStyle(color: Soulm8Theme.textMuted),
-                  prefixIcon: const Icon(Icons.badge_rounded, color: Soulm8Theme.primaryRose, size: 20),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide(color: Soulm8Theme.primaryRose.withOpacity(0.3)),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide(color: Soulm8Theme.primaryRose.withOpacity(0.3)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: Soulm8Theme.primaryRose, width: 1.5),
-                  ),
-                ),
+                labelText: 'Companion Name',
+                hintText: 'e.g. Mira, Kabir, Aria...',
+                prefixIcon: Icons.favorite_outline_rounded,
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 18),
 
               // Gender Acting Persona Selector
-              const Text(
-                'Partner Gender Persona (AI Strictly Acts Like This)',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white70),
+              const Padding(
+                padding: EdgeInsets.only(left: 4, bottom: 8),
+                child: Text(
+                  'Partner Gender Persona (AI Strictly Acts Like This)',
+                  style: TextStyle(
+                    color: Soulm8Theme.inkPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
-              const SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(
                     child: _genderButton(
                       gender: 'female',
-                      label: 'Female 👩',
-                      sublabel: 'Loving Girlfriend/Wife',
-                      suggestedName: 'Mira',
-                      defaultAvatar: 'http://localhost:5000/models/mira_traditional_saree.jpg',
+                      label: 'Girl 👩',
+                      defaultName: 'Mira',
+                      defaultAvatar: _modelUrl('mira_traditional_saree.jpg'),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: _genderButton(
                       gender: 'male',
-                      label: 'Male 👨',
-                      sublabel: 'Protective Boyfriend/Hubby',
-                      suggestedName: 'Kabir',
-                      defaultAvatar: 'http://localhost:5000/models/kabir_male_model.jpg',
+                      label: 'Boy 👨',
+                      defaultName: 'Kabir',
+                      defaultAvatar: _modelUrl('kabir_male_model.jpg'),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: _genderButton(
                       gender: 'transgender',
-                      label: 'Transgender 🏳️‍⚧️',
-                      sublabel: 'Glamorous Partner',
-                      suggestedName: 'Aria',
-                      defaultAvatar: 'http://localhost:5000/models/foreign_female_model.jpg',
+                      label: 'Trans 🏳️‍⚧️',
+                      defaultName: 'Aria',
+                      defaultAvatar: _modelUrl('foreign_female_model.jpg'),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 18),
 
-              // Preset Avatars Gallery
-              const Text(
-                'Select Character Portrait Presets',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white70),
+              // Preset Gallery Portraits
+              const Padding(
+                padding: EdgeInsets.only(left: 4, bottom: 10),
+                child: Text(
+                  'Or Select a Preset Look',
+                  style: TextStyle(
+                    color: Soulm8Theme.inkPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
-              const SizedBox(height: 10),
               SizedBox(
-                height: 95,
+                height: 100,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: _avatarPresets.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 12),
+                  separatorBuilder: (_, _) => const SizedBox(width: 10),
                   itemBuilder: (context, index) {
                     final item = _avatarPresets[index];
                     final isSelected = _selectedAvatarUrl == item['url'];
-
-                    return InkWell(
+                    return GestureDetector(
                       onTap: () {
                         setState(() {
                           _selectedAvatarUrl = item['url'];
                         });
                       },
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        width: 75,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        width: 78,
+                        padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(16),
+                          color: isSelected
+                              ? Soulm8Theme.primaryRose.withValues(alpha: 0.12)
+                              : Colors.white.withValues(alpha: 0.72),
                           border: Border.all(
-                            color: isSelected ? Soulm8Theme.primaryRose : Colors.white12,
-                            width: isSelected ? 2.5 : 1,
+                            color: isSelected
+                                ? Soulm8Theme.primaryRose
+                                : Soulm8Theme.hairlineBorder,
+                            width: isSelected ? 2 : 1,
                           ),
-                          boxShadow: isSelected
-                              ? [
-                                  BoxShadow(
-                                    color: Soulm8Theme.primaryRose.withOpacity(0.4),
-                                    blurRadius: 10,
-                                    spreadRadius: 1,
-                                  ),
-                                ]
-                              : null,
                         ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: CachedNetworkImage(
-                            imageUrl: item['url']!,
-                            fit: BoxFit.cover,
-                            placeholder: (_, __) => Container(color: Soulm8Theme.backgroundDark),
-                            errorWidget: (_, __, ___) => Container(
-                              color: Soulm8Theme.backgroundDark,
-                              child: const Icon(Icons.person, color: Colors.white24),
+                        child: Column(
+                          children: [
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(11),
+                                child: CachedNetworkImage(
+                                  imageUrl: item['url']!,
+                                  fit: BoxFit.cover,
+                                  width: double.infinity,
+                                ),
+                              ),
                             ),
-                          ),
+                            const SizedBox(height: 4),
+                            Text(
+                              item['label']!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: isSelected
+                                    ? Soulm8Theme.orchidDeep
+                                    : Soulm8Theme.inkSecondary,
+                                fontSize: 10,
+                                fontWeight: isSelected
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     );
                   },
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 22),
 
-              // Save Button
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: _isSaving ? null : _saveCompanionSettings,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Soulm8Theme.primaryRose,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                    elevation: 6,
-                  ),
-                  child: _isSaving
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                        )
-                      : const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-                            SizedBox(width: 8),
-                            Text(
-                              'Save Companion Settings 💕',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ],
-                        ),
-                ),
+              SoulButton(
+                text: 'Save Persona & Appearance',
+                icon: Icons.check_circle_rounded,
+                isLoading: _isSaving,
+                onPressed: _isSaving ? null : _saveSettings,
               ),
             ],
           ),
@@ -513,59 +504,53 @@ class _CompanionSettingsDialogState extends ConsumerState<CompanionSettingsDialo
   Widget _genderButton({
     required String gender,
     required String label,
-    required String sublabel,
-    required String suggestedName,
+    required String defaultName,
     required String defaultAvatar,
   }) {
     final isSelected = _selectedGender == gender;
-
-    return InkWell(
+    return GestureDetector(
       onTap: () {
         setState(() {
           _selectedGender = gender;
-          if (_nameController.text.trim().isEmpty ||
-              _nameController.text == 'Mira' ||
+          if (_nameController.text == 'Mira' ||
               _nameController.text == 'Kabir' ||
               _nameController.text == 'Aria' ||
-              _nameController.text == 'Soulie') {
-            _nameController.text = suggestedName;
+              _nameController.text.isEmpty) {
+            _nameController.text = defaultName;
           }
           _selectedAvatarUrl = defaultAvatar;
         });
       },
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 6),
         decoration: BoxDecoration(
-          color: isSelected ? Soulm8Theme.primaryRose.withOpacity(0.18) : Soulm8Theme.backgroundDark.withOpacity(0.5),
-          borderRadius: BorderRadius.circular(16),
+          gradient: isSelected ? Soulm8Theme.roseGradient : null,
+          color: isSelected ? null : Colors.white.withValues(alpha: 0.78),
+          borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: isSelected ? Soulm8Theme.primaryRose : Colors.white12,
-            width: isSelected ? 1.8 : 1,
+            color: isSelected ? Colors.transparent : Soulm8Theme.hairlineBorder,
+            width: 1.2,
           ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: Soulm8Theme.primaryRose.withValues(alpha: 0.25),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
         ),
-        child: Column(
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: isSelected ? Colors.white : Colors.white70,
-              ),
-              textAlign: TextAlign.center,
+        child: Center(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: isSelected ? Colors.white : Soulm8Theme.inkPrimary,
+              fontWeight: FontWeight.w700,
+              fontSize: 12.5,
             ),
-            const SizedBox(height: 3),
-            Text(
-              sublabel,
-              style: TextStyle(
-                fontSize: 9.5,
-                color: isSelected ? Soulm8Theme.primaryRose : Soulm8Theme.textMuted,
-              ),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-            ),
-          ],
+          ),
         ),
       ),
     );

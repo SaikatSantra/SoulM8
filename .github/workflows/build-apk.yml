@@ -68,9 +68,9 @@ jobs:
       - name: Publish Direct Public Download Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.5
-          name: "Soulm8 Android Release v1.0.5"
-          body: "Official signed Soulm8 Android APK install file (v1.0.5). Direct Gmail Signup & Login + Glassy Aesthetic UI + Navigation & 401 Fixes."
+          tag_name: v1.0.6
+          name: "Soulm8 Android Release v1.0.6"
+          body: "Official signed Soulm8 Android APK install file (v1.0.6). Pearlescent Glass UI, Settings Page, Interactive Touch & Play Experience, and Direct Existing/Gmail Login."
           files: mobile/build/app/outputs/flutter-apk/app-release.apk
           make_latest: true
         env:

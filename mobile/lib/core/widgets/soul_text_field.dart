@@ -63,10 +63,12 @@ class _SoulTextFieldState extends State<SoulTextField> {
             child: Text(
               widget.labelText!,
               style: TextStyle(
-                color: _isFocused ? Soulm8Theme.softPeach : Soulm8Theme.textLight.withOpacity(0.9),
+                color: _isFocused
+                    ? Soulm8Theme.primaryRose
+                    : Soulm8Theme.inkPrimary,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                letterSpacing: 0.2,
+                letterSpacing: 0.1,
               ),
             ),
           ),
@@ -79,12 +81,18 @@ class _SoulTextFieldState extends State<SoulTextField> {
             boxShadow: _isFocused
                 ? [
                     BoxShadow(
-                      color: Soulm8Theme.primaryRose.withOpacity(0.24),
+                      color: Soulm8Theme.primaryRose.withValues(alpha: 0.16),
                       blurRadius: 16,
                       spreadRadius: 1,
                     ),
                   ]
-                : [],
+                : [
+                    BoxShadow(
+                      color: const Color(0xFF9368B7).withValues(alpha: 0.05),
+                      blurRadius: 10,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(18),
@@ -97,20 +105,20 @@ class _SoulTextFieldState extends State<SoulTextField> {
                     end: Alignment.bottomRight,
                     colors: _isFocused
                         ? [
-                            Soulm8Theme.primaryRose.withOpacity(0.14),
-                            Colors.white.withOpacity(0.08),
+                            Colors.white.withValues(alpha: 0.96),
+                            const Color(0xFFFDF3FA).withValues(alpha: 0.92),
                           ]
                         : [
-                            Colors.white.withOpacity(0.10),
-                            Colors.white.withOpacity(0.04),
+                            Colors.white.withValues(alpha: 0.85),
+                            const Color(0xFFF6F2FA).withValues(alpha: 0.78),
                           ],
                   ),
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(
                     color: _isFocused
-                        ? Soulm8Theme.primaryRose.withOpacity(0.75)
-                        : Colors.white.withOpacity(0.18),
-                    width: _isFocused ? 1.4 : 1.0,
+                        ? Soulm8Theme.primaryRose.withValues(alpha: 0.85)
+                        : Soulm8Theme.hairlineBorder,
+                    width: _isFocused ? 1.5 : 1.0,
                   ),
                 ),
                 child: TextFormField(
@@ -122,26 +130,29 @@ class _SoulTextFieldState extends State<SoulTextField> {
                   validator: widget.validator,
                   onChanged: widget.onChanged,
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: Soulm8Theme.inkPrimary,
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
                   ),
                   decoration: InputDecoration(
                     hintText: widget.hintText,
                     hintStyle: TextStyle(
-                      color: Soulm8Theme.textMuted.withOpacity(0.75),
+                      color: Soulm8Theme.inkSecondary.withValues(alpha: 0.65),
                       fontSize: 14,
                     ),
                     prefixIcon: widget.prefixIcon != null
                         ? Icon(
                             widget.prefixIcon,
-                            color: _isFocused ? Soulm8Theme.primaryRose : Soulm8Theme.softPeach,
+                            color: _isFocused
+                                ? Soulm8Theme.primaryRose
+                                : Soulm8Theme.inkSecondary,
                             size: 20,
                           )
                         : null,
                     suffixIcon: widget.suffixIcon,
                     border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 18, vertical: 16),
                   ),
                 ),
               ),

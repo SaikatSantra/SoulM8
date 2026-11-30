@@ -116,16 +116,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     final authState = ref.watch(authControllerProvider);
 
     return Scaffold(
-      backgroundColor: Soulm8Theme.deepPlum,
+      backgroundColor: Soulm8Theme.canvasLight,
       body: AmbientGlassBackground(
         child: SafeArea(
           child: SingleChildScrollView(
             padding:
-                const EdgeInsets.symmetric(horizontal: 20.0, vertical: 14.0),
+                const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Glassy Top Navigation Row
+                // Clean Frosted Header Bar
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -141,36 +141,37 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       child: const GlassPill(
                         padding:
                             EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        tintColor: Colors.white,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.arrow_back_ios_new,
-                                color: Colors.white, size: 14),
+                            Icon(Icons.arrow_back_ios_new_rounded,
+                                color: Soulm8Theme.inkPrimary, size: 14),
                             SizedBox(width: 6),
                             Text('Back',
                                 style: TextStyle(
-                                    color: Colors.white,
+                                    color: Soulm8Theme.inkPrimary,
                                     fontSize: 12.5,
-                                    fontWeight: FontWeight.w600)),
+                                    fontWeight: FontWeight.w700)),
                           ],
                         ),
                       ),
                     ),
+                    const IridescentGlassOrb(size: 32, animate: false),
                     GlassPill(
-                      borderColor: Soulm8Theme.softPeach.withOpacity(0.4),
+                      borderColor:
+                          Soulm8Theme.primaryRose.withValues(alpha: 0.25),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.mail_outline_rounded,
-                              color: Soulm8Theme.softPeach, size: 14),
+                              color: Soulm8Theme.primaryRose, size: 14),
                           SizedBox(width: 6),
                           Text(
                             'Simple Gmail Setup',
                             style: TextStyle(
-                                color: Soulm8Theme.softPeach,
+                                color: Soulm8Theme.primaryRose,
                                 fontSize: 11.5,
-                                fontWeight: FontWeight.w600),
+                                fontWeight: FontWeight.w700),
                           ),
                         ],
                       ),
@@ -189,9 +190,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         'Create Your Sanctuary 💖',
                         style: TextStyle(
                           fontSize: 27,
-                          fontWeight: FontWeight.bold,
-                          color: Soulm8Theme.textLight,
-                          letterSpacing: -0.3,
+                          fontWeight: FontWeight.w800,
+                          color: Soulm8Theme.inkPrimary,
+                          letterSpacing: -0.4,
                         ),
                       ),
                       SizedBox(height: 6),
@@ -199,14 +200,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         'Personalize your profile and choose who will be waiting to talk with you.',
                         style: TextStyle(
                           fontSize: 13.5,
-                          color: Soulm8Theme.textMuted,
+                          color: Soulm8Theme.inkSecondary,
                           height: 1.4,
                         ),
                       ),
                     ],
                   ),
                 ).animate().fadeIn(duration: const Duration(milliseconds: 400)),
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
 
                 if (authState.errorMessage != null) ...[
                   Container(
@@ -215,21 +216,24 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 12),
                     decoration: BoxDecoration(
-                      color: Colors.redAccent.withOpacity(0.16),
+                      color: Colors.red.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(16),
                       border:
-                          Border.all(color: Colors.redAccent.withOpacity(0.45)),
+                          Border.all(color: Colors.redAccent.withValues(alpha: 0.4)),
                     ),
                     child: Row(
                       children: [
-                        const Icon(Icons.error_outline,
+                        const Icon(Icons.error_outline_rounded,
                             color: Colors.redAccent, size: 19),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
                             authState.errorMessage!,
                             style: const TextStyle(
-                                color: Colors.white, fontSize: 12.5),
+                              color: Color(0xFFB91C1C),
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ],
@@ -241,23 +245,23 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 GlassContainer(
                   borderRadius: 26,
                   blurSigma: 22,
-                  opacity: 0.10,
-                  borderColor: Colors.white.withOpacity(0.20),
+                  opacity: 0.84,
+                  borderColor: Colors.white,
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Row(
                         children: [
-                          Icon(Icons.auto_awesome,
-                              color: Soulm8Theme.softPeach, size: 18),
+                          Icon(Icons.auto_awesome_rounded,
+                              color: Soulm8Theme.primaryRose, size: 18),
                           SizedBox(width: 8),
                           Text(
                             'About You',
                             style: TextStyle(
                               fontSize: 15.5,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              color: Soulm8Theme.inkPrimary,
                             ),
                           ),
                         ],
@@ -301,7 +305,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                             _obscurePassword
                                 ? Icons.visibility_off_rounded
                                 : Icons.visibility_rounded,
-                            color: Soulm8Theme.textMuted,
+                            color: Soulm8Theme.inkSecondary,
                             size: 20,
                           ),
                           onPressed: () {
@@ -316,16 +320,12 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 )
                     .animate()
                     .fadeIn(duration: const Duration(milliseconds: 450))
-                    .slideY(begin: 0.05, end: 0),
-                const SizedBox(height: 18),
+                    .slideY(begin: 0.04, end: 0),
+                const SizedBox(height: 16),
 
-                // Glass Card 2: Choose & Name Your Companion
-                GlassContainer(
+                // Glass Card 2: Companion Selection
+                PrismGlassCard(
                   borderRadius: 26,
-                  blurSigma: 22,
-                  opacity: 0.10,
-                  tintColor: Soulm8Theme.primaryRose,
-                  borderColor: Soulm8Theme.softPeach.withOpacity(0.28),
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -339,8 +339,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                             'Your AI Companion',
                             style: TextStyle(
                               fontSize: 15.5,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              color: Soulm8Theme.inkPrimary,
                             ),
                           ),
                         ],
@@ -349,7 +349,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       const Text(
                         'Choose Persona',
                         style: TextStyle(
-                          color: Soulm8Theme.textLight,
+                          color: Soulm8Theme.inkSecondary,
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
@@ -384,9 +384,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ),
                 )
                     .animate()
-                    .fadeIn(duration: const Duration(milliseconds: 550))
-                    .slideY(begin: 0.06, end: 0),
-                const SizedBox(height: 24),
+                    .fadeIn(duration: const Duration(milliseconds: 520))
+                    .slideY(begin: 0.05, end: 0),
+                const SizedBox(height: 22),
 
                 SoulButton(
                   text: 'Create Account 💖',
@@ -403,7 +403,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     onPressed: _handleGoogleRegister,
                   ),
                 ],
-                const SizedBox(height: 16),
+                const SizedBox(height: 14),
 
                 Center(
                   child: GestureDetector(
@@ -424,13 +424,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                           Text(
                             'Already have an account? ',
                             style: TextStyle(
-                                color: Soulm8Theme.textMuted, fontSize: 13.5),
+                                color: Soulm8Theme.inkSecondary, fontSize: 13.5),
                           ),
                           Text(
                             'Sign In',
                             style: TextStyle(
-                              color: Soulm8Theme.softPeach,
-                              fontWeight: FontWeight.bold,
+                              color: Soulm8Theme.primaryRose,
+                              fontWeight: FontWeight.w700,
                               fontSize: 13.5,
                             ),
                           ),
@@ -468,25 +468,25 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               end: Alignment.bottomRight,
               colors: isSelected
                   ? [
-                      Soulm8Theme.primaryRose.withOpacity(0.28),
-                      Soulm8Theme.softPeach.withOpacity(0.12),
+                      const Color(0xFFFDF0F8),
+                      const Color(0xFFF9DDF0),
                     ]
                   : [
-                      Colors.white.withOpacity(0.08),
-                      Colors.white.withOpacity(0.03),
+                      Colors.white.withValues(alpha: 0.90),
+                      const Color(0xFFF7F4FB),
                     ],
             ),
             border: Border.all(
               color: isSelected
                   ? Soulm8Theme.primaryRose
-                  : Colors.white.withOpacity(0.16),
-              width: isSelected ? 1.6 : 1.0,
+                  : Soulm8Theme.hairlineBorder,
+              width: isSelected ? 1.8 : 1.0,
             ),
             boxShadow: isSelected
                 ? [
                     BoxShadow(
-                      color: Soulm8Theme.primaryRose.withOpacity(0.26),
-                      blurRadius: 16,
+                      color: Soulm8Theme.primaryRose.withValues(alpha: 0.16),
+                      blurRadius: 14,
                       offset: const Offset(0, 4),
                     ),
                   ]
@@ -499,8 +499,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               Text(
                 title,
                 style: TextStyle(
-                  color: isSelected ? Colors.white : Soulm8Theme.textLight,
-                  fontWeight: FontWeight.bold,
+                  color: isSelected
+                      ? Soulm8Theme.primaryRose
+                      : Soulm8Theme.inkPrimary,
+                  fontWeight: FontWeight.w700,
                   fontSize: 15,
                 ),
               ),
@@ -508,10 +510,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               Text(
                 subtitle,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: isSelected
-                      ? Soulm8Theme.softPeach
-                      : Soulm8Theme.textMuted,
+                style: const TextStyle(
+                  color: Soulm8Theme.inkSecondary,
                   fontSize: 11,
                 ),
               ),

@@ -22,18 +22,18 @@ class DynamicModeBadge extends StatelessWidget {
       case 'SUPPORTIVE':
         badgeColor = Soulm8Theme.supportiveColor;
         emoji = '🌿';
-        label = 'Supportive Friend';
+        label = 'Supportive';
         break;
       case 'MINDFUL':
         badgeColor = Soulm8Theme.mindfulColor;
         emoji = '🧘';
-        label = 'Mindful Confidant';
+        label = 'Mindful';
         break;
       case 'ROMANTIC':
       default:
         badgeColor = Soulm8Theme.romanticColor;
         emoji = '🌹';
-        label = 'Romantic Partner';
+        label = 'Romantic';
         break;
     }
 
@@ -44,48 +44,44 @@ class DynamicModeBadge extends StatelessWidget {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  badgeColor.withOpacity(0.24),
-                  badgeColor.withOpacity(0.10),
+                  Colors.white.withValues(alpha: 0.90),
+                  badgeColor.withValues(alpha: 0.14),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: badgeColor.withOpacity(0.55), width: 1.1),
+              border: Border.all(
+                  color: badgeColor.withValues(alpha: 0.45), width: 1.1),
               boxShadow: [
                 BoxShadow(
-                  color: badgeColor.withOpacity(0.22),
+                  color: badgeColor.withValues(alpha: 0.14),
                   blurRadius: 10,
-                  spreadRadius: 1,
+                  offset: const Offset(0, 3),
                 ),
               ],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(emoji, style: const TextStyle(fontSize: 14)),
-                const SizedBox(width: 6),
+                Text(emoji, style: const TextStyle(fontSize: 13)),
+                const SizedBox(width: 5),
                 Text(
                   label,
                   style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
+                    color: badgeColor,
+                    fontWeight: FontWeight.w700,
                     fontSize: 12,
-                    shadows: [
-                      Shadow(
-                        color: badgeColor,
-                        blurRadius: 8,
-                      ),
-                    ],
                   ),
                 ),
                 if (onTap != null) ...[
-                  const SizedBox(width: 4),
-                  const Icon(Icons.keyboard_arrow_down, size: 16, color: Colors.white70),
+                  const SizedBox(width: 2),
+                  Icon(Icons.keyboard_arrow_down_rounded,
+                      size: 16, color: badgeColor),
                 ],
               ],
             ),

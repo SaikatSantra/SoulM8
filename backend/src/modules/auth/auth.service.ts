@@ -202,14 +202,17 @@ export class AuthService {
 
   static async login(dto: LoginDTO) {
     const raw = dto.identifier.trim();
-    const cleanPhone = raw.replace(/[\s-]/g, '');
+    const cleanPhone = raw.replace(/[\s()-]/g, '');
+    const digitsOnly = cleanPhone.replace(/^\+?91(?=\d{10}$)/, '');
+    const phoneCandidates = Array.from(
+      new Set([raw, cleanPhone, digitsOnly, digitsOnly.length === 10 ? `+91${digitsOnly}` : ''].filter(Boolean))
+    );
 
     const user = await prisma.user.findFirst({
       where: {
         OR: [
           { email: raw.toLowerCase() },
-          { phoneNumber: cleanPhone },
-          { phoneNumber: raw },
+          ...phoneCandidates.map((phoneNumber) => ({ phoneNumber })),
         ],
       },
       include: {
@@ -231,22 +234,15 @@ export class AuthService {
       throw new Error('Invalid email/phone or password.');
     }
 
-    // Existing & verified accounts (and all signups when REQUIRE_SIGNUP_OTP=false) log in directly.
-    const requiresOtp = (!user.isEmailVerified && ENV.REQUIRE_SIGNUP_OTP) || ENV.REQUIRE_LOGIN_OTP;
-    if (requiresOtp) {
-      if (!user.email) {
-        throw new Error('Please link an email address to complete Email OTP verification.');
-      }
-      const purpose: OtpPurpose = user.isEmailVerified ? 'LOGIN' : 'REGISTER';
-      await this.createAndSendOtp(user.email, user.displayName, purpose);
-
-      return {
-        requiresVerification: true,
-        email: user.email,
-        maskedEmail: this.maskEmail(user.email),
-        purpose,
-        message: `Verification code sent to ${this.maskEmail(user.email)}`,
-      };
+    // Mark legacy unverified accounts verified so existing users always log in smoothly
+    if (!user.isEmailVerified) {
+      await prisma.user
+        .update({
+          where: { id: user.id },
+          data: { isEmailVerified: true },
+        })
+        .catch(() => {});
+      user.isEmailVerified = true;
     }
 
     const token = this.issueToken(user.id);

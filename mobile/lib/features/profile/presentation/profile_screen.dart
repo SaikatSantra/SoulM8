@@ -6,9 +6,11 @@ import '../../../app/theme.dart';
 import '../../../core/network/socket_client.dart';
 import '../../../core/widgets/dynamic_mode_badge.dart';
 import '../../../core/widgets/glass_widgets.dart';
+import '../../../core/widgets/soul_button.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../friends/presentation/friends_controller.dart';
 import '../../ai_companion/presentation/companion_settings_dialog.dart';
+import '../../ai_companion/presentation/touch_and_play_dialog.dart';
 import 'edit_profile_dialog.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -20,7 +22,7 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   final _searchController = TextEditingController();
-  bool _filterOnlyStartedChats = true; // Show only friends who have started a chat by default
+  bool _filterOnlyStartedChats = true;
 
   @override
   void initState() {
@@ -46,7 +48,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               children: [
                 const Icon(Icons.person_add, color: Colors.white, size: 20),
                 const SizedBox(width: 10),
-                Expanded(child: Text(msg, style: const TextStyle(fontWeight: FontWeight.bold))),
+                Expanded(
+                    child: Text(msg,
+                        style: const TextStyle(fontWeight: FontWeight.bold))),
               ],
             ),
             duration: const Duration(seconds: 4),
@@ -62,17 +66,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         final content = data?['content'] ?? '';
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: Soulm8Theme.deepPlum,
+            backgroundColor: Soulm8Theme.inkPrimary,
             content: Row(
               children: [
-                const Icon(Icons.chat_bubble_outline, color: Soulm8Theme.softPeach, size: 20),
+                const Icon(Icons.chat_bubble_outline,
+                    color: Colors.white, size: 20),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     '💬 $senderName: $content',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -103,7 +109,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _searchController.clear();
     ref.read(friendsControllerProvider.notifier).search('');
     await context.push('/chat/${userMap['id']}', extra: userMap);
-    // Reload friends list immediately upon returning to show latest chat
     ref.read(friendsControllerProvider.notifier).loadFriends();
   }
 
@@ -114,567 +119,645 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final user = authState.user;
 
     final companion = user?['companion'];
-    final companionName = companion?['name'] ?? 'Soulie';
+    final companionName = companion?['name'] ?? 'Mira';
     final companionMode = companion?['currentMode'] ?? 'ROMANTIC';
 
-    // Filter friends who have started a chat (have messages)
     final allFriends = friendsState.friends;
-    final activeChats = allFriends.where((f) => f['hasStartedChat'] == true || f['lastMessage'] != null).toList();
+    final activeChats = allFriends
+        .where((f) => f['hasStartedChat'] == true || f['lastMessage'] != null)
+        .toList();
     final displayedFriends = _filterOnlyStartedChats ? activeChats : allFriends;
 
     return Scaffold(
-      backgroundColor: Soulm8Theme.deepPlum,
-      appBar: AppBar(
-        backgroundColor: const Color(0xCC140922),
-        title: const Text('Soulm8 Sanctuary'),
-        actions: [
-          IconButton(
-            tooltip: 'AI Memories & Privacy',
-            icon: const Icon(Icons.memory, color: Soulm8Theme.softPeach),
-            onPressed: () => context.push('/memories'),
-          ),
-          IconButton(
-            tooltip: 'Logout',
-            icon: const Icon(Icons.logout, color: Colors.white70),
-            onPressed: () async {
-              await ref.read(authControllerProvider.notifier).logout();
-              if (context.mounted) context.go('/login');
-            },
-          ),
-        ],
-      ),
+      backgroundColor: Soulm8Theme.canvasLight,
       body: AmbientGlassBackground(
-        child: RefreshIndicator(
-          onRefresh: () async {
-            await ref.read(friendsControllerProvider.notifier).loadFriends();
-            await ref.read(authControllerProvider.notifier).checkInitialAuth();
-          },
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // User Profile Header Card (Frosted Glass)
-                GlassContainer(
-                  borderRadius: 26,
-                  blurSigma: 20,
-                  opacity: 0.10,
-                  borderColor: Colors.white.withOpacity(0.20),
-                  padding: const EdgeInsets.all(18),
-                  child: Row(
+        child: SafeArea(
+          child: Column(
+            children: [
+              // Clean Frosted Top Navigation (matches reference layout)
+              FrostedTopBar(
+                leading: GlassIconButton(
+                  icon: Icons.settings_outlined,
+                  tooltip: 'Settings & Preferences',
+                  onTap: () => context.push('/settings'),
+                ),
+                center: const Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    GestureDetector(
-                      onTap: _openEditProfile,
-                      child: Stack(
-                        alignment: Alignment.bottomRight,
-                        children: [
-                          CircleAvatar(
-                            radius: 34,
-                            backgroundColor: Soulm8Theme.primaryRose.withOpacity(0.2),
-                            backgroundImage: user?['avatarUrl'] != null
-                                ? NetworkImage(user!['avatarUrl'])
-                                : null,
-                            child: user?['avatarUrl'] == null
-                                ? const Icon(Icons.person, color: Colors.white, size: 34)
-                                : null,
-                          ),
-                          Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: const BoxDecoration(
-                              color: Soulm8Theme.primaryRose,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(Icons.edit, color: Colors.white, size: 12),
-                          ),
-                        ],
+                    IridescentGlassOrb(size: 28, animate: false),
+                    SizedBox(width: 8),
+                    Text(
+                      'Soulm8',
+                      style: TextStyle(
+                        color: Soulm8Theme.inkPrimary,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.3,
                       ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            user?['displayName'] ?? 'Soul Traveler',
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            user?['phoneNumber'] ?? user?['email'] ?? '',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              color: Soulm8Theme.textMuted,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            user?['bio'] ?? 'Finding peace, healing, and connection.',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Soulm8Theme.softPeach,
-                              fontStyle: FontStyle.italic,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Edit Profile & Photo',
-                      icon: const Icon(Icons.tune, color: Soulm8Theme.softPeach, size: 22),
-                      onPressed: _openEditProfile,
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(height: 20),
-
-              // AI COMPANION HERO CARD (Frosted Rose Glass)
-              GlassContainer(
-                borderRadius: 26,
-                blurSigma: 22,
-                opacity: 0.12,
-                tintColor: Soulm8Theme.primaryRose,
-                borderColor: Soulm8Theme.softPeach.withOpacity(0.32),
-                padding: const EdgeInsets.all(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Soulm8Theme.primaryRose.withOpacity(0.18),
-                    blurRadius: 22,
-                    offset: const Offset(0, 6),
+                actions: [
+                  GlassIconButton(
+                    icon: Icons.psychology_outlined,
+                    iconColor: Soulm8Theme.primaryRose,
+                    tooltip: 'AI Memories & Diary',
+                    onTap: () => context.push('/memories'),
                   ),
                 ],
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              ),
+
+              Expanded(
+                child: RefreshIndicator(
+                  color: Soulm8Theme.primaryRose,
+                  onRefresh: () async {
+                    await ref
+                        .read(friendsControllerProvider.notifier)
+                        .loadFriends();
+                    await ref
+                        .read(authControllerProvider.notifier)
+                        .checkInitialAuth();
+                  },
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 18.0, vertical: 8.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Soulm8Theme.primaryRose.withOpacity(0.2),
+                        // User Profile Header Card
+                        GlassContainer(
+                          borderRadius: 24,
+                          blurSigma: 20,
+                          opacity: 0.84,
+                          padding: const EdgeInsets.all(16),
+                          child: Row(
+                            children: [
+                              GestureDetector(
+                                onTap: _openEditProfile,
+                                child: Stack(
+                                  alignment: Alignment.bottomRight,
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 30,
+                                      backgroundColor: Soulm8Theme.primaryRose
+                                          .withValues(alpha: 0.14),
+                                      backgroundImage:
+                                          user?['avatarUrl'] != null
+                                              ? NetworkImage(user!['avatarUrl'])
+                                              : null,
+                                      child: user?['avatarUrl'] == null
+                                          ? const Icon(Icons.person_rounded,
+                                              color: Soulm8Theme.primaryRose,
+                                              size: 30)
+                                          : null,
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: BoxDecoration(
+                                        color: Soulm8Theme.primaryRose,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                            color: Colors.white, width: 1.5),
+                                      ),
+                                      child: const Icon(Icons.edit_rounded,
+                                          color: Colors.white, size: 11),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      user?['displayName'] ?? 'Soul Traveler',
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w800,
+                                        color: Soulm8Theme.inkPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      user?['email'] ??
+                                          user?['phoneNumber'] ??
+                                          '',
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        color: Soulm8Theme.inkSecondary,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      user?['bio'] ??
+                                          'Finding peace, warmth, and connection.',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Soulm8Theme.primaryRose,
+                                        fontStyle: FontStyle.italic,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              GlassIconButton(
+                                icon: Icons.tune_rounded,
+                                size: 36,
+                                tooltip: 'Edit Profile & Photo',
+                                onTap: _openEditProfile,
+                              ),
+                            ],
                           ),
-                          child: const Text('✨', style: TextStyle(fontSize: 22)),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
+                        const SizedBox(height: 16),
+
+                        // Featured AI Companion Prism Card
+                        PrismGlassCard(
+                          borderRadius: 26,
+                          padding: const EdgeInsets.all(18),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                'AI Companion • $companionName',
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
+                              Row(
+                                children: [
+                                  const IridescentGlassOrb(size: 46),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'AI Companion • $companionName',
+                                          style: const TextStyle(
+                                            fontSize: 16.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: Soulm8Theme.inkPrimary,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        const Text(
+                                          'Attentive & persistent memory',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Soulm8Theme.inkSecondary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  DynamicModeBadge(mode: companionMode),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              SoulButton(
+                                text: 'Chat with $companionName',
+                                icon: Icons.chat_bubble_rounded,
+                                onPressed: () => context.push('/ai-chat'),
+                              ),
+                              const SizedBox(height: 10),
+                              SoulButton(
+                                text: 'Play with me',
+                                icon: Icons.touch_app_rounded,
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFFEC4899),
+                                    Color(0xFF8B5CF6),
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                onPressed: () => TouchAndPlayDialog.show(
+                                  context,
+                                  initialGender:
+                                      (companion?['gender'] ?? 'female')
+                                          .toString(),
+                                  companionName: companionName,
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              const Text(
-                                'Attentive & persistent memory • 0 Downtime',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Soulm8Theme.textMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        DynamicModeBadge(mode: companionMode),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () => context.push('/ai-chat'),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        decoration: BoxDecoration(
-                          gradient: Soulm8Theme.primaryGradient,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Center(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.chat_bubble_outline, color: Colors.white, size: 18),
-                              SizedBox(width: 8),
-                              Text(
-                                'Chat with AI Companion',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () => CompanionSettingsDialog.show(context, initialProfile: companion),
-                      child: Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        decoration: BoxDecoration(
-                          color: Soulm8Theme.backgroundDark.withOpacity(0.5),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: Soulm8Theme.primaryRose.withOpacity(0.4)),
-                        ),
-                        child: const Center(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(Icons.tune_rounded, color: Soulm8Theme.accentGold, size: 16),
-                              SizedBox(width: 8),
-                              Text(
-                                'Customize Partner (Name, Photo, Gender)',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 13,
+                              const SizedBox(height: 10),
+                              SoulButton(
+                                text: 'Customize Partner (Name, Photo, Gender)',
+                                icon: Icons.tune_rounded,
+                                isGlassySecondary: true,
+                                onPressed: () => CompanionSettingsDialog.show(
+                                  context,
+                                  initialProfile: companion,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 26),
+                        const SizedBox(height: 22),
 
-              // FRIEND SEARCH BAR (Search by phone or email like WhatsApp/Facebook)
-              const Text(
-                'Add Friends by Mobile or Email',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold,
-                  color: Soulm8Theme.textLight,
-                ),
-              ),
-              const SizedBox(height: 10),
-              GlassContainer(
-                borderRadius: 18,
-                blurSigma: 14,
-                opacity: 0.08,
-                borderColor: Colors.white.withOpacity(0.18),
-                boxShadow: const [],
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (val) {
-                    ref.read(friendsControllerProvider.notifier).search(val);
-                  },
-                  style: const TextStyle(color: Colors.white, fontSize: 14),
-                  decoration: InputDecoration(
-                    hintText: 'Search mobile number or email...',
-                    hintStyle: const TextStyle(color: Soulm8Theme.textMuted, fontSize: 14),
-                    prefixIcon: const Icon(Icons.search, color: Soulm8Theme.softPeach, size: 22),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear, color: Colors.white54, size: 18),
-                            onPressed: () {
-                              _searchController.clear();
-                              ref.read(friendsControllerProvider.notifier).search('');
+                        // Friend Search Bar (matches Inbox Search bar in reference)
+                        const Text(
+                          'Inbox & Friends',
+                          style: TextStyle(
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w800,
+                            color: Soulm8Theme.inkPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        GlassContainer(
+                          borderRadius: 18,
+                          blurSigma: 14,
+                          opacity: 0.86,
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFF9368B7)
+                                  .withValues(alpha: 0.06),
+                              blurRadius: 12,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                          child: TextField(
+                            controller: _searchController,
+                            onChanged: (val) {
+                              ref
+                                  .read(friendsControllerProvider.notifier)
+                                  .search(val);
                             },
-                          )
-                        : null,
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  ),
-                ),
-              ),
-
-              // Search Results Area (Instant "Start Chat" Action)
-              if (friendsState.searchResults.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Soulm8Theme.cardSurface,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: Soulm8Theme.lavenderWhisper.withOpacity(0.3)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Search Results',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: Soulm8Theme.softPeach,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      ListView.separated(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: friendsState.searchResults.length,
-                        separatorBuilder: (_, __) => const Divider(color: Colors.white10),
-                        itemBuilder: (context, idx) {
-                          final item = friendsState.searchResults[idx];
-
-                          return ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: CircleAvatar(
-                              backgroundColor: Soulm8Theme.lavenderWhisper.withOpacity(0.2),
-                              backgroundImage: item['avatarUrl'] != null
-                                  ? NetworkImage(item['avatarUrl'])
+                            style: const TextStyle(
+                                color: Soulm8Theme.inkPrimary, fontSize: 14),
+                            decoration: InputDecoration(
+                              hintText: 'Search friends by mobile or email...',
+                              hintStyle: const TextStyle(
+                                  color: Soulm8Theme.inkSecondary,
+                                  fontSize: 13.5),
+                              prefixIcon: const Icon(Icons.search_rounded,
+                                  color: Soulm8Theme.inkSecondary, size: 21),
+                              suffixIcon: _searchController.text.isNotEmpty
+                                  ? IconButton(
+                                      icon: const Icon(Icons.clear_rounded,
+                                          color: Soulm8Theme.inkSecondary,
+                                          size: 18),
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        ref
+                                            .read(friendsControllerProvider
+                                                .notifier)
+                                            .search('');
+                                      },
+                                    )
                                   : null,
-                              child: item['avatarUrl'] == null
-                                  ? const Icon(Icons.person, color: Colors.white)
-                                  : null,
-                            ),
-                            title: Text(
-                              item['displayName'] ?? '',
-                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-                            ),
-                            subtitle: Text(
-                              item['phoneNumber'] ?? item['email'] ?? '',
-                              style: const TextStyle(color: Soulm8Theme.textMuted, fontSize: 12),
-                            ),
-                            trailing: ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Soulm8Theme.primaryRose,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                              ),
-                              icon: const Icon(Icons.chat_bubble_outline, size: 16, color: Colors.white),
-                              label: const Text('Start Chat', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold)),
-                              onPressed: () async {
-                                // Add friend and immediately open chat!
-                                await ref
-                                    .read(friendsControllerProvider.notifier)
-                                    .addFriend(item['id']);
-                                _openChatWithUser(item);
-                              },
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 24),
-
-              // CONNECTED FRIENDS LIST / CHATS (Show friend list if they start chat)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    _filterOnlyStartedChats ? 'Active Chats' : 'Your Friends & Chats',
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: Soulm8Theme.textLight,
-                    ),
-                  ),
-                  Row(
-                    children: [
-                      // Toggle to show only started chats or all friends
-                      GestureDetector(
-                        onTap: () {
-                          setState(() {
-                            _filterOnlyStartedChats = !_filterOnlyStartedChats;
-                          });
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: _filterOnlyStartedChats
-                                ? Soulm8Theme.primaryRose.withOpacity(0.2)
-                                : Colors.white10,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: _filterOnlyStartedChats ? Soulm8Theme.primaryRose : Colors.white12,
-                            ),
-                          ),
-                          child: Text(
-                            _filterOnlyStartedChats ? 'Active Chats (${activeChats.length})' : 'All (${allFriends.length})',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: _filterOnlyStartedChats ? Soulm8Theme.primaryRose : Soulm8Theme.textMuted,
-                              fontWeight: FontWeight.bold,
+                              border: InputBorder.none,
+                              contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 16, vertical: 14),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
 
-              if (friendsState.isLoading) ...[
-                const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(24.0),
-                    child: CircularProgressIndicator(color: Soulm8Theme.primaryRose),
-                  ),
-                ),
-              ] else if (displayedFriends.isEmpty) ...[
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: Soulm8Theme.cardSurface,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.white10),
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(Icons.chat_outlined, size: 48, color: Soulm8Theme.textMuted.withOpacity(0.5)),
-                      const SizedBox(height: 12),
-                      Text(
-                        _filterOnlyStartedChats ? 'No active chats yet' : 'No friends yet',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        _filterOnlyStartedChats
-                            ? 'Search for a contact above and send a message to start a chat!'
-                            : 'Search above using a mobile number or email to add friends and start chatting.',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: Soulm8Theme.textMuted, fontSize: 13),
-                      ),
-                    ],
-                  ),
-                ),
-              ] else ...[
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: displayedFriends.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) {
-                    final item = displayedFriends[index];
-                    final friend = item['friend'];
-                    final lastMsg = item['lastMessage'];
-                    final unreadCount = item['unreadCount'] ?? 0;
-                    final hasStartedChat = item['hasStartedChat'] == true || lastMsg != null;
+                        // Search Results Card
+                        if (friendsState.searchResults.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          GlassContainer(
+                            borderRadius: 20,
+                            opacity: 0.88,
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Search Results',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: Soulm8Theme.primaryRose,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                ListView.separated(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  itemCount: friendsState.searchResults.length,
+                                  separatorBuilder: (_, __) => const Divider(
+                                      color: Soulm8Theme.hairlineBorder),
+                                  itemBuilder: (context, idx) {
+                                    final item =
+                                        friendsState.searchResults[idx];
+                                    return ListTile(
+                                      contentPadding: EdgeInsets.zero,
+                                      leading: CircleAvatar(
+                                        backgroundColor: Soulm8Theme
+                                            .primaryRose
+                                            .withValues(alpha: 0.12),
+                                        backgroundImage: item['avatarUrl'] !=
+                                                null
+                                            ? NetworkImage(item['avatarUrl'])
+                                            : null,
+                                        child: item['avatarUrl'] == null
+                                            ? const Icon(Icons.person_rounded,
+                                                color: Soulm8Theme.primaryRose)
+                                            : null,
+                                      ),
+                                      title: Text(
+                                        item['displayName'] ?? '',
+                                        style: const TextStyle(
+                                            color: Soulm8Theme.inkPrimary,
+                                            fontWeight: FontWeight.w700),
+                                      ),
+                                      subtitle: Text(
+                                        item['phoneNumber'] ??
+                                            item['email'] ??
+                                            '',
+                                        style: const TextStyle(
+                                            color: Soulm8Theme.inkSecondary,
+                                            fontSize: 12),
+                                      ),
+                                      trailing: GestureDetector(
+                                        onTap: () async {
+                                          await ref
+                                              .read(friendsControllerProvider
+                                                  .notifier)
+                                              .addFriend(item['id']);
+                                          _openChatWithUser(item);
+                                        },
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 14, vertical: 8),
+                                          decoration: BoxDecoration(
+                                            gradient: Soulm8Theme.roseGradient,
+                                            borderRadius:
+                                                BorderRadius.circular(18),
+                                          ),
+                                          child: const Text(
+                                            'Start Chat',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 22),
 
-                    String timeString = '';
-                    if (lastMsg != null && lastMsg['createdAt'] != null) {
-                      final dt = DateTime.tryParse(lastMsg['createdAt']);
-                      if (dt != null) {
-                        timeString = DateFormat('hh:mm a').format(dt.toLocal());
-                      }
-                    }
-
-                    return GlassContainer(
-                      borderRadius: 20,
-                      blurSigma: 14,
-                      opacity: 0.08,
-                      tintColor: unreadCount > 0 ? Soulm8Theme.primaryRose : Colors.white,
-                      borderColor: unreadCount > 0
-                          ? Soulm8Theme.primaryRose.withOpacity(0.42)
-                          : Colors.white.withOpacity(0.14),
-                      boxShadow: const [],
-                      child: ListTile(
-                        onTap: () => _openChatWithUser(friend),
-                        leading: CircleAvatar(
-                          radius: 24,
-                          backgroundColor: Soulm8Theme.primaryRose.withOpacity(0.2),
-                          backgroundImage: friend['avatarUrl'] != null
-                              ? NetworkImage(friend['avatarUrl'])
-                              : null,
-                          child: friend['avatarUrl'] == null
-                              ? const Icon(Icons.person, color: Colors.white)
-                              : null,
-                        ),
-                        title: Row(
+                        // Recent Conversations Row
+                        Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Expanded(
                               child: Text(
-                                friend['displayName'] ?? 'Friend',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                ),
+                                _filterOnlyStartedChats
+                                    ? 'Recent Conversations'
+                                    : 'All Friends & Chats',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (timeString.isNotEmpty)
-                              Text(
-                                timeString,
                                 style: const TextStyle(
-                                  color: Soulm8Theme.textMuted,
-                                  fontSize: 11,
-                                ),
-                              ),
-                          ],
-                        ),
-                        subtitle: Row(
-                          children: [
-                            if (lastMsg != null && lastMsg['isSender'] == true) ...[
-                              Icon(
-                                lastMsg['status'] == 'READ' ? Icons.done_all : Icons.check,
-                                size: 14,
-                                color: lastMsg['status'] == 'READ' ? Soulm8Theme.primaryRose : Colors.white60,
-                              ),
-                              const SizedBox(width: 4),
-                            ],
-                            Expanded(
-                              child: Text(
-                                lastMsg != null
-                                    ? lastMsg['content']
-                                    : (hasStartedChat ? 'Chat started' : 'Tap to start 1-on-1 chat...'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: unreadCount > 0 ? Colors.white : Soulm8Theme.textMuted,
-                                  fontSize: 13,
-                                  fontWeight: unreadCount > 0 ? FontWeight.bold : FontWeight.normal,
-                                  fontStyle: lastMsg == null ? FontStyle.italic : FontStyle.normal,
+                                  fontSize: 16.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Soulm8Theme.inkPrimary,
                                 ),
                               ),
                             ),
-                          ],
-                        ),
-                        trailing: unreadCount > 0
-                            ? Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                            const SizedBox(width: 8),
+                            GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _filterOnlyStartedChats =
+                                      !_filterOnlyStartedChats;
+                                });
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: Soulm8Theme.primaryRose,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  '$unreadCount',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
+                                  color: _filterOnlyStartedChats
+                                      ? Soulm8Theme.inkPrimary
+                                      : Colors.white.withValues(alpha: 0.85),
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(
+                                    color: _filterOnlyStartedChats
+                                        ? Soulm8Theme.inkPrimary
+                                        : Soulm8Theme.hairlineBorder,
                                   ),
                                 ),
-                              )
-                            : const Icon(Icons.chevron_right, color: Colors.white24, size: 20),
-                      ),
-                    );
-                  },
+                                child: Text(
+                                  _filterOnlyStartedChats
+                                      ? 'Active (${activeChats.length})'
+                                      : 'All (${allFriends.length})',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: _filterOnlyStartedChats
+                                        ? Colors.white
+                                        : Soulm8Theme.inkPrimary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+
+                        if (friendsState.isLoading) ...[
+                          const Center(
+                            child: Padding(
+                              padding: EdgeInsets.all(24.0),
+                              child: CircularProgressIndicator(
+                                  color: Soulm8Theme.primaryRose),
+                            ),
+                          ),
+                        ] else if (displayedFriends.isEmpty) ...[
+                          GlassContainer(
+                            borderRadius: 22,
+                            opacity: 0.82,
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              children: [
+                                Icon(Icons.chat_bubble_outline_rounded,
+                                    size: 42,
+                                    color: Soulm8Theme.primaryRose
+                                        .withValues(alpha: 0.55)),
+                                const SizedBox(height: 10),
+                                Text(
+                                  _filterOnlyStartedChats
+                                      ? 'No active chats yet'
+                                      : 'No friends yet',
+                                  style: const TextStyle(
+                                      color: Soulm8Theme.inkPrimary,
+                                      fontWeight: FontWeight.w700),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  _filterOnlyStartedChats
+                                      ? 'Search for a contact above and send a message to start a chat!'
+                                      : 'Search above using a mobile number or email to add friends.',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                      color: Soulm8Theme.inkSecondary,
+                                      fontSize: 13),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ] else ...[
+                          ListView.separated(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: displayedFriends.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 10),
+                            itemBuilder: (context, index) {
+                              final item = displayedFriends[index];
+                              final friend = item['friend'];
+                              final lastMsg = item['lastMessage'];
+                              final unreadCount = item['unreadCount'] ?? 0;
+                              final hasStartedChat =
+                                  item['hasStartedChat'] == true ||
+                                      lastMsg != null;
+
+                              String timeString = '';
+                              if (lastMsg != null &&
+                                  lastMsg['createdAt'] != null) {
+                                final dt =
+                                    DateTime.tryParse(lastMsg['createdAt']);
+                                if (dt != null) {
+                                  timeString =
+                                      DateFormat('hh:mm a').format(dt.toLocal());
+                                }
+                              }
+
+                              return GlassContainer(
+                                borderRadius: 20,
+                                blurSigma: 14,
+                                opacity: 0.86,
+                                borderColor: unreadCount > 0
+                                    ? Soulm8Theme.primaryRose
+                                        .withValues(alpha: 0.45)
+                                    : Colors.white,
+                                child: ListTile(
+                                  onTap: () => _openChatWithUser(friend),
+                                  leading: CircleAvatar(
+                                    radius: 23,
+                                    backgroundColor: Soulm8Theme.primaryRose
+                                        .withValues(alpha: 0.14),
+                                    backgroundImage: friend['avatarUrl'] != null
+                                        ? NetworkImage(friend['avatarUrl'])
+                                        : null,
+                                    child: friend['avatarUrl'] == null
+                                        ? const Icon(Icons.person_rounded,
+                                            color: Soulm8Theme.primaryRose)
+                                        : null,
+                                  ),
+                                  title: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          friend['displayName'] ?? 'Friend',
+                                          style: const TextStyle(
+                                            color: Soulm8Theme.inkPrimary,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 15,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                      if (timeString.isNotEmpty)
+                                        Text(
+                                          timeString,
+                                          style: const TextStyle(
+                                            color: Soulm8Theme.inkSecondary,
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  subtitle: Row(
+                                    children: [
+                                      if (lastMsg != null &&
+                                          lastMsg['isSender'] == true) ...[
+                                        Icon(
+                                          lastMsg['status'] == 'READ'
+                                              ? Icons.done_all_rounded
+                                              : Icons.check_rounded,
+                                          size: 14,
+                                          color: lastMsg['status'] == 'READ'
+                                              ? Soulm8Theme.primaryRose
+                                              : Soulm8Theme.inkSecondary,
+                                        ),
+                                        const SizedBox(width: 4),
+                                      ],
+                                      Expanded(
+                                        child: Text(
+                                          lastMsg != null
+                                              ? lastMsg['content']
+                                              : (hasStartedChat
+                                                  ? 'Chat started'
+                                                  : 'Tap to start 1-on-1 chat...'),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: unreadCount > 0
+                                                ? Soulm8Theme.inkPrimary
+                                                : Soulm8Theme.inkSecondary,
+                                            fontSize: 13,
+                                            fontWeight: unreadCount > 0
+                                                ? FontWeight.w700
+                                                : FontWeight.normal,
+                                            fontStyle: lastMsg == null
+                                                ? FontStyle.italic
+                                                : FontStyle.normal,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  trailing: unreadCount > 0
+                                      ? Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 8, vertical: 4),
+                                          decoration: BoxDecoration(
+                                            gradient: Soulm8Theme.roseGradient,
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                          ),
+                                          child: Text(
+                                            '$unreadCount',
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.chat_bubble_outline_rounded,
+                                          color: Soulm8Theme.inkSecondary,
+                                          size: 18,
+                                        ),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                        const SizedBox(height: 36),
+                      ],
+                    ),
+                  ),
                 ),
-              ],
-              const SizedBox(height: 40),
+              ),
             ],
           ),
         ),
-      ),
       ),
     );
   }

@@ -1,15 +1,19 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../../app/theme.dart';
-import '../../../core/network/api_client.dart';
 import '../../../core/constants/api_constants.dart';
+import '../../../core/network/api_client.dart';
+import '../../../core/widgets/glass_widgets.dart';
+import '../../../core/widgets/soul_button.dart';
+import '../../../core/widgets/soul_text_field.dart';
 
 class TrainingModal extends StatefulWidget {
   final String companionName;
+
   const TrainingModal({super.key, required this.companionName});
 
-  static void show(BuildContext context, String companionName) {
-    showModalBottomSheet(
+  static Future<void> show(BuildContext context, String companionName) {
+    return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -21,18 +25,16 @@ class TrainingModal extends StatefulWidget {
   State<TrainingModal> createState() => _TrainingModalState();
 }
 
-class _TrainingModalState extends State<TrainingModal> with SingleTickerProviderStateMixin {
+class _TrainingModalState extends State<TrainingModal>
+    with SingleTickerProviderStateMixin {
   late TabController _tabController;
   bool _isLoading = true;
   bool _isSaving = false;
   List<dynamic> _examples = [];
   String? _errorMessage;
 
-  // Single Add controllers
-  final _userController = TextEditingController();
-  final _companionController = TextEditingController();
-
-  // Bulk Add controller
+  final _userPromptController = TextEditingController();
+  final _companionReplyController = TextEditingController();
   final _bulkTextController = TextEditingController();
 
   @override
@@ -45,8 +47,8 @@ class _TrainingModalState extends State<TrainingModal> with SingleTickerProvider
   @override
   void dispose() {
     _tabController.dispose();
-    _userController.dispose();
-    _companionController.dispose();
+    _userPromptController.dispose();
+    _companionReplyController.dispose();
     _bulkTextController.dispose();
     super.dispose();
   }
@@ -59,36 +61,37 @@ class _TrainingModalState extends State<TrainingModal> with SingleTickerProvider
 
     try {
       final response = await ApiClient.client.get(ApiConstants.aiTraining);
-      if (response.statusCode == 200 && response.data != null) {
+      if (response.statusCode == 200) {
         final data = response.data;
+        if (!mounted) return;
         setState(() {
           _examples = data['examples'] ?? [];
           _isLoading = false;
         });
       } else {
+        if (!mounted) return;
         setState(() {
-          _isLoading = false;
           _errorMessage = 'Could not load examples';
+          _isLoading = false;
         });
       }
     } catch (e) {
+      if (!mounted) return;
       setState(() {
+        _errorMessage = 'Connection error while loading training samples';
         _isLoading = false;
-        _errorMessage = 'Failed to connect to backend';
       });
     }
   }
 
   Future<void> _addSingleExample() async {
-    final userText = _userController.text.trim();
-    final compText = _companionController.text.trim();
+    final userText = _userPromptController.text.trim();
+    final compText = _companionReplyController.text.trim();
 
     if (userText.isEmpty || compText.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Please fill in both User message and Companion response'),
-          backgroundColor: Colors.orange,
-        ),
+            content: Text('Please fill both User message & Companion reply')),
       );
       return;
     }
@@ -101,24 +104,28 @@ class _TrainingModalState extends State<TrainingModal> with SingleTickerProvider
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        _userController.clear();
-        _companionController.clear();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('✨ ${widget.companionName} learned this new dialogue!'),
-            backgroundColor: Colors.green,
-          ),
-        );
-        _fetchExamples();
-        _tabController.animateTo(0);
+        _userPromptController.clear();
+        _companionReplyController.clear();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content:
+                  Text('✨ ${widget.companionName} learned this new dialogue!'),
+            ),
+          );
+          _tabController.animateTo(0);
+          _fetchExamples();
+        }
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to save dialogue: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to save dialogue: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -128,10 +135,7 @@ class _TrainingModalState extends State<TrainingModal> with SingleTickerProvider
     final rawText = _bulkTextController.text.trim();
     if (rawText.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please paste conversation examples first'),
-          backgroundColor: Colors.orange,
-        ),
+        const SnackBar(content: Text('Please paste conversation examples first')),
       );
       return;
     }
@@ -139,7 +143,6 @@ class _TrainingModalState extends State<TrainingModal> with SingleTickerProvider
     setState(() => _isSaving = true);
     try {
       dynamic payload;
-      // Check if user pasted JSON array
       if (rawText.startsWith('[') && rawText.endsWith(']')) {
         try {
           payload = {'examples': jsonDecode(rawText)};
@@ -158,22 +161,25 @@ class _TrainingModalState extends State<TrainingModal> with SingleTickerProvider
       if (response.statusCode == 200 || response.statusCode == 201) {
         final added = response.data['addedCount'] ?? 1;
         _bulkTextController.clear();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('🚀 Successfully trained with $added dialogue examples!'),
-            backgroundColor: Colors.green,
-          ),
-        );
-        _fetchExamples();
-        _tabController.animateTo(0);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('🚀 Successfully trained with $added examples!'),
+            ),
+          );
+          _tabController.animateTo(0);
+          _fetchExamples();
+        }
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Batch upload failed: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Bulk parse failed: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -181,8 +187,9 @@ class _TrainingModalState extends State<TrainingModal> with SingleTickerProvider
 
   Future<void> _deleteExample(String id) async {
     try {
-      final response = await ApiClient.client.delete('${ApiConstants.aiTraining}/$id');
-      if (response.statusCode == 200) {
+      final response =
+          await ApiClient.client.delete('${ApiConstants.aiTraining}/$id');
+      if (response.statusCode == 200 && mounted) {
         setState(() {
           _examples.removeWhere((item) => item['id'] == id);
         });
@@ -191,114 +198,137 @@ class _TrainingModalState extends State<TrainingModal> with SingleTickerProvider
         );
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not delete: $e'), backgroundColor: Colors.red),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not remove example: $e'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final screenHeight = MediaQuery.of(context).size.height;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
 
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.85,
-      margin: EdgeInsets.only(bottom: bottomInset),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1B0E2B),
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        border: Border.all(color: Soulm8Theme.primaryRose.withOpacity(0.3), width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Soulm8Theme.primaryRose.withOpacity(0.15),
-            blurRadius: 20,
-            offset: const Offset(0, -4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          // Drag handle
-          Container(
-            width: 40,
-            height: 4,
-            margin: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(
-              color: Colors.white24,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-
-          // Header
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Soulm8Theme.primaryRose.withOpacity(0.2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.school, color: Soulm8Theme.softPeach, size: 22),
+    return Padding(
+      padding: EdgeInsets.only(bottom: bottomInset),
+      child: GlassContainer(
+        borderRadius: 30,
+        opacity: 0.94,
+        blurSigma: 26,
+        margin: const EdgeInsets.fromLTRB(10, 48, 10, 10),
+        padding: const EdgeInsets.only(top: 12),
+        child: SizedBox(
+          height: screenHeight * 0.78,
+          child: Column(
+            children: [
+              // Handle
+              Container(
+                width: 44,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Soulm8Theme.inkSecondary.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(4),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Train ${widget.companionName}\'s Tone & Style',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                        ),
+              ),
+              const SizedBox(height: 14),
+
+              // Header
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    const IridescentGlassOrb(size: 36, animate: false),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Train ${widget.companionName}\'s Tone & Style',
+                            style: const TextStyle(
+                              color: Soulm8Theme.inkPrimary,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          const Text(
+                            'Teach custom phrasing from real dialogue examples',
+                            style: TextStyle(
+                              color: Soulm8Theme.inkSecondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       ),
-                      const Text(
-                        'Teach the LLM how to talk from real conversation examples',
-                        style: TextStyle(color: Soulm8Theme.textMuted, fontSize: 12),
+                    ),
+                    GlassIconButton(
+                      icon: Icons.close_rounded,
+                      size: 36,
+                      onTap: () => Navigator.pop(context),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Frosted Tab Bar
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 20),
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Soulm8Theme.cardSurfaceLight,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Soulm8Theme.hairlineBorder),
+                ),
+                child: TabBar(
+                  controller: _tabController,
+                  dividerColor: Colors.transparent,
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  indicator: BoxDecoration(
+                    gradient: Soulm8Theme.roseGradient,
+                    borderRadius: BorderRadius.circular(12),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Soulm8Theme.primaryRose.withValues(alpha: 0.22),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
                       ),
                     ],
                   ),
+                  labelColor: Colors.white,
+                  unselectedLabelColor: Soulm8Theme.inkSecondary,
+                  labelStyle: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                  tabs: [
+                    Tab(text: 'Learned (${_examples.length})'),
+                    const Tab(text: 'Upload Dialogues'),
+                  ],
                 ),
-                IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white54),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ],
-            ),
-          ),
-
-          // Tab Bar
-          TabBar(
-            controller: _tabController,
-            indicatorColor: Soulm8Theme.primaryRose,
-            labelColor: Soulm8Theme.softPeach,
-            unselectedLabelColor: Colors.white54,
-            tabs: [
-              Tab(
-                icon: const Icon(Icons.library_books, size: 18),
-                text: 'Learned (${_examples.length})',
               ),
-              const Tab(
-                icon: const Icon(Icons.add_comment, size: 18),
-                text: 'Upload Dialogues',
+
+              const SizedBox(height: 12),
+
+              // Tab Views
+              Expanded(
+                child: TabBarView(
+                  controller: _tabController,
+                  children: [
+                    _buildLearnedExamplesTab(),
+                    _buildUploadTab(),
+                  ],
+                ),
               ),
             ],
           ),
-
-          // Tab Views
-          Expanded(
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildLearnedExamplesTab(),
-                _buildUploadTab(),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -312,124 +342,139 @@ class _TrainingModalState extends State<TrainingModal> with SingleTickerProvider
 
     if (_errorMessage != null) {
       return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(_errorMessage!, style: const TextStyle(color: Colors.white70)),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: _fetchExamples,
-              style: ElevatedButton.styleFrom(backgroundColor: Soulm8Theme.primaryRose),
-              child: const Text('Retry'),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                _errorMessage!,
+                style: const TextStyle(color: Colors.redAccent),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 14),
+              SoulButton(
+                text: 'Retry',
+                icon: Icons.refresh_rounded,
+                onPressed: _fetchExamples,
+              ),
+            ],
+          ),
         ),
       );
     }
 
     if (_examples.isEmpty) {
       return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.auto_stories, size: 48, color: Colors.white24),
-            const SizedBox(height: 12),
-            const Text(
-              'No training examples yet',
-              style: TextStyle(color: Colors.white70, fontSize: 15),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: GlassContainer(
+            borderRadius: 24,
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const IridescentGlassOrb(size: 56, animate: true),
+                const SizedBox(height: 14),
+                const Text(
+                  'No training examples yet',
+                  style: TextStyle(
+                    color: Soulm8Theme.inkPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Switch to "Upload Dialogues" to add custom examples.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Soulm8Theme.inkSecondary,
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SoulButton(
+                  text: 'Add Examples',
+                  onPressed: () => _tabController.animateTo(1),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            const Text(
-              'Switch to "Upload Dialogues" to add custom examples',
-              style: TextStyle(color: Soulm8Theme.textMuted, fontSize: 12),
-            ),
-          ],
+          ),
         ),
       );
     }
 
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    return ListView.separated(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
       itemCount: _examples.length,
-      itemBuilder: (ctx, idx) {
+      separatorBuilder: (_, _) => const SizedBox(height: 10),
+      itemBuilder: (context, idx) {
         final ex = _examples[idx];
-        final id = ex['id'] ?? '';
-        final userText = ex['user'] ?? '';
-        final compText = ex['companion'] ?? '';
+        final id = ex['id']?.toString() ?? '';
+        final userText = ex['user']?.toString() ?? '';
+        final compText = ex['companion']?.toString() ?? '';
 
-        return Container(
-          margin: const EdgeInsets.only(bottom: 12),
+        return GlassContainer(
+          borderRadius: 20,
+          opacity: 0.85,
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Soulm8Theme.cardSurface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: Colors.white10),
-          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: Soulm8Theme.primaryRose.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      'Example #${idx + 1}',
-                      style: const TextStyle(
-                        color: Soulm8Theme.softPeach,
+                  GlassPill(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    tintColor: Soulm8Theme.aquaGlass.withValues(alpha: 0.14),
+                    borderColor: Soulm8Theme.aquaGlass.withValues(alpha: 0.3),
+                    child: const Text(
+                      'You said',
+                      style: TextStyle(
+                        color: Soulm8Theme.inkPrimary,
                         fontSize: 11,
-                        fontWeight: FontWeight.bold,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                  IconButton(
-                    icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 18),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    onPressed: () => _deleteExample(id),
+                  GestureDetector(
+                    onTap: () => _deleteExample(id),
+                    child: Icon(
+                      Icons.delete_outline_rounded,
+                      size: 19,
+                      color: Soulm8Theme.inkSecondary.withValues(alpha: 0.75),
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
-              // User Prompt
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Colors.deepOrange.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.deepOrange.withOpacity(0.3)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('👤 User:', style: TextStyle(color: Colors.deepOrangeAccent, fontSize: 11, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 3),
-                    Text(userText, style: const TextStyle(color: Colors.white, fontSize: 13)),
-                  ],
+              const SizedBox(height: 8),
+              Text(
+                userText,
+                style: const TextStyle(
+                  color: Soulm8Theme.inkPrimary,
+                  fontSize: 13.5,
+                  height: 1.35,
                 ),
               ),
-              const SizedBox(height: 8),
-              // Companion Response
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Soulm8Theme.primaryRose.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Soulm8Theme.primaryRose.withOpacity(0.3)),
+              const Divider(height: 18, color: Soulm8Theme.hairlineBorder),
+              Text(
+                '💖 ${widget.companionName}:',
+                style: const TextStyle(
+                  color: Soulm8Theme.orchidDeep,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('💖 ${widget.companionName}:', style: const TextStyle(color: Soulm8Theme.softPeach, fontSize: 11, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 3),
-                    Text(compText, style: const TextStyle(color: Colors.white, fontSize: 13)),
-                  ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                compText,
+                style: const TextStyle(
+                  color: Soulm8Theme.inkPrimary,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w500,
+                  height: 1.35,
                 ),
               ),
             ],
@@ -441,111 +486,112 @@ class _TrainingModalState extends State<TrainingModal> with SingleTickerProvider
 
   Widget _buildUploadTab() {
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Section 1: Single Add
-          const Text(
-            'Quick Dialogue Pair',
-            style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Teach a single question and ideal response',
-            style: TextStyle(color: Soulm8Theme.textMuted, fontSize: 12),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _userController,
-            style: const TextStyle(color: Colors.white, fontSize: 14),
-            decoration: InputDecoration(
-              labelText: 'What the user says (e.g. "ki porecho?")',
-              labelStyle: const TextStyle(color: Colors.white54, fontSize: 12),
-              filled: true,
-              fillColor: Soulm8Theme.cardSurface,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-            ),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _companionController,
-            style: const TextStyle(color: Colors.white, fontSize: 14),
-            maxLines: 2,
-            decoration: InputDecoration(
-              labelText: 'How ${widget.companionName} should reply (intimate & flirty)',
-              labelStyle: const TextStyle(color: Colors.white54, fontSize: 12),
-              filled: true,
-              fillColor: Soulm8Theme.cardSurface,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerRight,
-            child: ElevatedButton.icon(
-              onPressed: _isSaving ? null : _addSingleExample,
-              icon: const Icon(Icons.add_task, size: 16),
-              label: const Text('Add Dialogue'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Soulm8Theme.primaryRose,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
+          GlassContainer(
+            borderRadius: 22,
+            opacity: 0.85,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Quick Dialogue Pair',
+                  style: TextStyle(
+                    color: Soulm8Theme.inkPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SoulTextField(
+                  controller: _userPromptController,
+                  labelText: 'When you say...',
+                  hintText: 'e.g. Missed you today...',
+                  prefixIcon: Icons.chat_bubble_outline_rounded,
+                ),
+                const SizedBox(height: 12),
+                SoulTextField(
+                  controller: _companionReplyController,
+                  labelText: 'How ${widget.companionName} should reply',
+                  hintText: 'Warm, personal reply style...',
+                  prefixIcon: Icons.favorite_border_rounded,
+                ),
+                const SizedBox(height: 16),
+                SoulButton(
+                  text: 'Add Dialogue',
+                  icon: Icons.add_circle_outline_rounded,
+                  isLoading: _isSaving,
+                  onPressed: _isSaving ? null : _addSingleExample,
+                ),
+              ],
             ),
           ),
 
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 14),
-            child: Divider(color: Colors.white12),
-          ),
+          const SizedBox(height: 16),
 
-          // Section 2: Batch Upload
-          const Text(
-            'Batch Upload Multiple Conversations',
-            style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Paste entire chat logs in "User: ... \\n Companion: ..." format or JSON',
-            style: TextStyle(color: Soulm8Theme.textMuted, fontSize: 12),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _bulkTextController,
-            style: const TextStyle(color: Colors.white, fontSize: 13, fontFamily: 'monospace'),
-            maxLines: 8,
-            decoration: InputDecoration(
-              hintText: 'User: let go for dinner, after ready send me a selfie\n'
-                  'Companion: Dinner-er jonno ready hoye ekta selfie nilam babu! 🥰 Kemon lagche amake bolo? Kokhon aschho amake nite? ✨\n\n'
-                  'User: ki korcho?\n'
-                  'Companion: Tomar kotha bhabte bhabte bed-e শুয়ে achhi babu... kache asho na? 🔥\n\n'
-                  'User: ki porecho?\n'
-                  'Companion: Ekta halka lal lace-er nighty pore achhi shona... tumi kache thakle ekhon ki korte bolo na? 💋❤️',
-              hintStyle: const TextStyle(color: Colors.white30, fontSize: 12),
-              filled: true,
-              fillColor: Soulm8Theme.cardSurface,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+          PrismGlassCard(
+            borderRadius: 22,
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Bulk Upload Conversation Script',
+                  style: TextStyle(
+                    color: Soulm8Theme.inkPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Paste lines formatted as "User: ... / ${widget.companionName}: ..." or JSON array:',
+                  style: const TextStyle(
+                    color: Soulm8Theme.inkSecondary,
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Soulm8Theme.hairlineBorder),
+                  ),
+                  child: TextField(
+                    controller: _bulkTextController,
+                    maxLines: 6,
+                    style: const TextStyle(
+                      color: Soulm8Theme.inkPrimary,
+                      fontSize: 13,
+                      height: 1.4,
+                    ),
+                    decoration: const InputDecoration(
+                      hintText:
+                          'User: Hey what are you wearing?\nMira: Just got out of the shower in a soft silk robe...',
+                      hintStyle: TextStyle(
+                        color: Soulm8Theme.inkSecondary,
+                        fontSize: 12.5,
+                      ),
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.all(14),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                SoulButton(
+                  text: _isSaving
+                      ? 'Training...'
+                      : 'Teach ${widget.companionName} Now 🚀',
+                  isLoading: _isSaving,
+                  onPressed: _isSaving ? null : _uploadBulk,
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            height: 46,
-            child: ElevatedButton.icon(
-              onPressed: _isSaving ? null : _uploadBulk,
-              icon: _isSaving
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                  : const Icon(Icons.rocket_launch, size: 18),
-              label: Text(_isSaving ? 'Training...' : 'Teach ${widget.companionName} Now 🚀'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Soulm8Theme.primaryRose,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
         ],
       ),
     );

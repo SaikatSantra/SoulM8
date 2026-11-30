@@ -89,7 +89,6 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
   void _onDigitChanged(int index, String value) {
     final digits = value.replaceAll(RegExp(r'\D'), '');
 
-    // Support pasting full 6-digit code into any box
     if (digits.length > 1) {
       for (int i = 0; i < 6; i++) {
         _controllers[i].text = i < digits.length ? digits[i] : '';
@@ -184,7 +183,7 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
     final isRegister = purpose == 'REGISTER';
 
     return Scaffold(
-      backgroundColor: Soulm8Theme.deepPlum,
+      backgroundColor: Soulm8Theme.canvasLight,
       body: AmbientGlassBackground(
         child: SafeArea(
           child: Center(
@@ -193,80 +192,28 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Top Back Pill Row
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: GestureDetector(
-                      onTap: () {
-                        ref
-                            .read(authControllerProvider.notifier)
-                            .clearPendingVerification();
-                        if (context.canPop()) {
-                          context.pop();
-                        } else {
-                          context.go('/login');
-                        }
-                      },
-                      child: const GlassPill(
-                        padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        tintColor: Colors.white,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.arrow_back_ios_new,
-                                color: Colors.white70, size: 14),
-                            SizedBox(width: 6),
-                            Text(
-                              'Change Account',
-                              style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Glowing Glassy Mail Emblem
-                  GlassContainer(
-                    borderRadius: 999,
-                    blurSigma: 20,
-                    opacity: 0.14,
-                    tintColor: Soulm8Theme.primaryRose,
-                    borderColor: Soulm8Theme.softPeach.withOpacity(0.45),
-                    padding: const EdgeInsets.all(22),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Soulm8Theme.primaryRose.withOpacity(0.35),
-                        blurRadius: 30,
-                        spreadRadius: 2,
-                      ),
-                    ],
-                    child: Text(
-                      isRegister ? '💌' : '🔐',
-                      style: const TextStyle(fontSize: 40),
-                    ),
+                  const SizedBox(
+                    width: 62,
+                    height: 62,
+                    child: IridescentGlassOrb(size: 62),
                   )
                       .animate()
-                      .fadeIn(duration: const Duration(milliseconds: 450))
+                      .fadeIn(duration: const Duration(milliseconds: 420))
                       .scale(
                         begin: const Offset(0.85, 0.85),
                         end: const Offset(1.0, 1.0),
                         curve: Curves.easeOutBack,
                       ),
-                  const SizedBox(height: 22),
+                  const SizedBox(height: 18),
 
                   Text(
-                    isRegister ? 'Verify Your Email ✨' : 'Confirm Your Login 💕',
+                    isRegister ? 'Verify your account' : 'Confirm your login',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 27,
-                      fontWeight: FontWeight.bold,
-                      color: Soulm8Theme.textLight,
-                      letterSpacing: -0.3,
+                      fontWeight: FontWeight.w800,
+                      color: Soulm8Theme.inkPrimary,
+                      letterSpacing: -0.4,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -275,32 +222,32 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
                     text: TextSpan(
                       style: const TextStyle(
                         fontSize: 14,
-                        color: Soulm8Theme.textMuted,
+                        color: Soulm8Theme.inkSecondary,
                         height: 1.5,
                       ),
                       children: [
                         const TextSpan(
-                            text: 'We sent a 6-digit verification code to\n'),
+                            text: 'Enter the 6-digit verification code sent to\n'),
                         TextSpan(
                           text: maskedEmail.isNotEmpty
                               ? maskedEmail
                               : 'your email',
                           style: const TextStyle(
-                            color: Soulm8Theme.softPeach,
-                            fontWeight: FontWeight.bold,
+                            color: Soulm8Theme.primaryRose,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 26),
 
-                  // Main Frosted Glass Card
+                  // Clean 6-digit OTP Boxes matching top-center reference screen
                   GlassContainer(
                     borderRadius: 28,
                     blurSigma: 22,
-                    opacity: 0.10,
-                    borderColor: Colors.white.withOpacity(0.22),
+                    opacity: 0.84,
+                    borderColor: Colors.white,
                     padding: const EdgeInsets.symmetric(
                         horizontal: 18, vertical: 24),
                     child: Column(
@@ -312,29 +259,28 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
                                 horizontal: 14, vertical: 11),
                             margin: const EdgeInsets.only(bottom: 18),
                             decoration: BoxDecoration(
-                              color: Colors.redAccent.withOpacity(0.16),
+                              color: Colors.red.withValues(alpha: 0.08),
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(
-                                  color: Colors.redAccent.withOpacity(0.45)),
+                                  color: Colors.redAccent.withValues(alpha: 0.4)),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.error_outline,
+                                const Icon(Icons.error_outline_rounded,
                                     color: Colors.redAccent, size: 18),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     authState.errorMessage!,
                                     style: const TextStyle(
-                                        color: Colors.white, fontSize: 12.5),
+                                        color: Color(0xFFB91C1C),
+                                        fontSize: 12.5),
                                   ),
                                 ),
                               ],
                             ),
                           ),
                         ],
-
-                        // 6 Individual Glassy OTP Boxes
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: List.generate(6, (idx) {
@@ -349,34 +295,21 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
                                   height: 58,
                                   decoration: BoxDecoration(
                                     borderRadius: BorderRadius.circular(16),
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: isFilled || hasFocus
-                                          ? [
-                                              Soulm8Theme.primaryRose
-                                                  .withOpacity(0.22),
-                                              Colors.white.withOpacity(0.10),
-                                            ]
-                                          : [
-                                              Colors.white.withOpacity(0.11),
-                                              Colors.white.withOpacity(0.04),
-                                            ],
-                                    ),
+                                    color: Colors.white.withValues(alpha: 0.94),
                                     border: Border.all(
                                       color: hasFocus
                                           ? Soulm8Theme.primaryRose
                                           : (isFilled
-                                              ? Soulm8Theme.softPeach
-                                                  .withOpacity(0.65)
-                                              : Colors.white.withOpacity(0.22)),
-                                      width: hasFocus ? 1.8 : 1.2,
+                                              ? Soulm8Theme.primaryRose
+                                                  .withValues(alpha: 0.45)
+                                              : Soulm8Theme.hairlineBorder),
+                                      width: hasFocus ? 1.8 : 1.1,
                                     ),
                                     boxShadow: hasFocus
                                         ? [
                                             BoxShadow(
                                               color: Soulm8Theme.primaryRose
-                                                  .withOpacity(0.28),
+                                                  .withValues(alpha: 0.18),
                                               blurRadius: 12,
                                             ),
                                           ]
@@ -393,9 +326,9 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
                                         FilteringTextInputFormatter.digitsOnly,
                                       ],
                                       style: const TextStyle(
-                                        color: Colors.white,
+                                        color: Soulm8Theme.inkPrimary,
                                         fontSize: 22,
-                                        fontWeight: FontWeight.bold,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                       decoration: const InputDecoration(
                                         counterText: '',
@@ -412,23 +345,20 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
                           }),
                         ),
                         const SizedBox(height: 24),
-
                         SoulButton(
-                          text: 'Verify & Enter Sanctuary',
-                          icon: Icons.verified_user_rounded,
+                          text: 'Verify Now',
                           isLoading: authState.isLoading,
                           onPressed: _handleVerify,
                         ),
                         const SizedBox(height: 18),
-
-                        // Resend Cooldown Control
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             const Text(
                               "Didn't receive code? ",
                               style: TextStyle(
-                                  color: Soulm8Theme.textMuted, fontSize: 13),
+                                  color: Soulm8Theme.inkSecondary,
+                                  fontSize: 13),
                             ),
                             GestureDetector(
                               onTap: _secondsRemaining == 0 && !_isResending
@@ -439,12 +369,13 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
                                     ? 'Sending...'
                                     : (_secondsRemaining > 0
                                         ? 'Resend in ${_secondsRemaining}s'
-                                        : 'Resend Code ✨'),
+                                        : 'Resend Code'),
                                 style: TextStyle(
                                   color: _secondsRemaining == 0
-                                      ? Soulm8Theme.softPeach
-                                      : Colors.white38,
-                                  fontWeight: FontWeight.bold,
+                                      ? Soulm8Theme.primaryRose
+                                      : Soulm8Theme.inkSecondary
+                                          .withValues(alpha: 0.55),
+                                  fontWeight: FontWeight.w700,
                                   fontSize: 13,
                                 ),
                               ),
@@ -456,23 +387,29 @@ class _VerifyOtpScreenState extends ConsumerState<VerifyOtpScreen> {
                   )
                       .animate()
                       .fadeIn(duration: const Duration(milliseconds: 500))
-                      .slideY(begin: 0.06, end: 0),
-                  const SizedBox(height: 20),
+                      .slideY(begin: 0.05, end: 0),
+                  const SizedBox(height: 18),
 
-                  const GlassPill(
-                    tintColor: Colors.white,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.mark_email_read_outlined,
-                            color: Soulm8Theme.lavenderWhisper, size: 15),
-                        SizedBox(width: 8),
-                        Text(
-                          'Check Inbox or Spam folder • Expires in 10 mins',
-                          style: TextStyle(
-                              color: Soulm8Theme.textMuted, fontSize: 11.5),
-                        ),
-                      ],
+                  TextButton.icon(
+                    onPressed: () {
+                      ref
+                          .read(authControllerProvider.notifier)
+                          .clearPendingVerification();
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go('/login');
+                      }
+                    },
+                    icon: const Icon(Icons.arrow_back_rounded,
+                        size: 16, color: Soulm8Theme.inkPrimary),
+                    label: const Text(
+                      'Back to login',
+                      style: TextStyle(
+                        color: Soulm8Theme.inkPrimary,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],

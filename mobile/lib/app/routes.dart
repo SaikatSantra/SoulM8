@@ -12,6 +12,7 @@ import '../features/human_chat/presentation/human_chat_screen.dart';
 import '../features/ai_companion/presentation/ai_chat_screen.dart';
 import '../features/ai_companion/presentation/memories_screen.dart';
 import '../features/ai_companion/presentation/gallery_screen.dart';
+import '../features/settings/presentation/settings_screen.dart';
 
 /// Bridges Riverpod auth state changes to GoRouter without recreating GoRouter itself.
 class _GoRouterRefreshNotifier extends ChangeNotifier {
@@ -36,7 +37,6 @@ final routerProvider = Provider<GoRouter>((ref) {
       final authState = ref.read(authControllerProvider);
       final loc = state.matchedLocation;
 
-      // Stay on splash while initial token check runs so ProfileScreen never mounts prematurely
       if (authState.isInitializing) {
         return loc == '/splash' ? null : '/splash';
       }
@@ -85,6 +85,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const ProfileScreen(),
       ),
       GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
         path: '/chat/:friendId',
         builder: (context, state) {
           final friendId = state.pathParameters['friendId']!;
@@ -113,26 +117,28 @@ class _GlassySplashScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Soulm8Theme.deepPlum,
+    return const Scaffold(
+      backgroundColor: Soulm8Theme.canvasLight,
       body: AmbientGlassBackground(
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              GlassContainer(
-                borderRadius: 999,
-                blurSigma: 20,
-                opacity: 0.14,
-                tintColor: Soulm8Theme.primaryRose,
-                borderColor: Soulm8Theme.softPeach.withOpacity(0.4),
-                padding: const EdgeInsets.all(24),
-                child: const Text('💖', style: TextStyle(fontSize: 42)),
+              IridescentGlassOrb(size: 92, showReflection: true),
+              SizedBox(height: 22),
+              Text(
+                'Soulm8',
+                style: TextStyle(
+                  color: Soulm8Theme.inkPrimary,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.3,
+                ),
               ),
-              const SizedBox(height: 20),
-              const SizedBox(
-                width: 24,
-                height: 24,
+              SizedBox(height: 16),
+              SizedBox(
+                width: 22,
+                height: 22,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.2,
                   color: Soulm8Theme.primaryRose,

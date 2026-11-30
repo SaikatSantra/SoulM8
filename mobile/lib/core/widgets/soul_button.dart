@@ -35,17 +35,24 @@ class SoulButton extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
-                  Colors.white.withOpacity(0.12),
-                  Colors.white.withOpacity(0.05),
+                  Colors.white.withValues(alpha: 0.88),
+                  Colors.white.withValues(alpha: 0.72),
                 ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
               borderRadius: BorderRadius.circular(28),
               border: Border.all(
-                color: Colors.white.withOpacity(0.24),
+                color: Soulm8Theme.hairlineBorder,
                 width: 1.2,
               ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF9368B7).withValues(alpha: 0.08),
+                  blurRadius: 14,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
             child: Material(
               color: Colors.transparent,
@@ -53,7 +60,7 @@ class SoulButton extends StatelessWidget {
                 borderRadius: BorderRadius.circular(28),
                 onTap: isLoading ? null : onPressed,
                 child: Center(
-                  child: _buildChildContent(),
+                  child: _buildChildContent(isSecondary: true),
                 ),
               ),
             ),
@@ -64,35 +71,25 @@ class SoulButton extends StatelessWidget {
 
     return Container(
       width: double.infinity,
-      height: 56,
+      height: 54,
       decoration: BoxDecoration(
-        gradient: isDisabled
-            ? null
-            : (gradient ??
-                const LinearGradient(
-                  colors: [Color(0xFFFF0844), Color(0xFFFF2A6D), Color(0xFFFF758C)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                )),
-        color: isDisabled ? Colors.white12 : null,
+        gradient: isDisabled ? null : (gradient ?? Soulm8Theme.roseGradient),
+        color: isDisabled ? const Color(0xFFE5DFEE) : null,
         borderRadius: BorderRadius.circular(28),
         border: Border.all(
-          color: isDisabled ? Colors.white10 : Colors.white.withOpacity(0.32),
+          color: isDisabled
+              ? const Color(0xFFD9D0E5)
+              : Colors.white.withValues(alpha: 0.45),
           width: 1.2,
         ),
         boxShadow: isDisabled
             ? []
             : [
                 BoxShadow(
-                  color: Soulm8Theme.primaryRose.withOpacity(0.42),
-                  blurRadius: 22,
-                  spreadRadius: 1,
-                  offset: const Offset(0, 7),
-                ),
-                BoxShadow(
-                  color: Soulm8Theme.softPeach.withOpacity(0.18),
-                  blurRadius: 12,
-                  offset: const Offset(0, -2),
+                  color: Soulm8Theme.primaryRose.withValues(alpha: 0.34),
+                  blurRadius: 20,
+                  spreadRadius: 0,
+                  offset: const Offset(0, 8),
                 ),
               ],
       ),
@@ -103,12 +100,11 @@ class SoulButton extends StatelessWidget {
           onTap: isLoading ? null : onPressed,
           child: Stack(
             children: [
-              // Subtle top crystalline highlight sheen
               if (!isDisabled)
                 Positioned(
                   top: 2,
-                  left: 24,
-                  right: 24,
+                  left: 26,
+                  right: 26,
                   child: Container(
                     height: 1.5,
                     decoration: BoxDecoration(
@@ -116,14 +112,14 @@ class SoulButton extends StatelessWidget {
                       gradient: LinearGradient(
                         colors: [
                           Colors.transparent,
-                          Colors.white.withOpacity(0.45),
+                          Colors.white.withValues(alpha: 0.55),
                           Colors.transparent,
                         ],
                       ),
                     ),
                   ),
                 ),
-              Center(child: _buildChildContent()),
+              Center(child: _buildChildContent(isSecondary: false)),
             ],
           ),
         ),
@@ -131,14 +127,15 @@ class SoulButton extends StatelessWidget {
     );
   }
 
-  Widget _buildChildContent() {
+  Widget _buildChildContent({required bool isSecondary}) {
+    final fgColor = isSecondary ? Soulm8Theme.inkPrimary : Colors.white;
     if (isLoading) {
-      return const SizedBox(
-        width: 24,
-        height: 24,
+      return SizedBox(
+        width: 22,
+        height: 22,
         child: CircularProgressIndicator(
-          color: Colors.white,
-          strokeWidth: 2.5,
+          color: fgColor,
+          strokeWidth: 2.4,
         ),
       );
     }
@@ -146,16 +143,20 @@ class SoulButton extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (icon != null) ...[
-          Icon(icon, color: Colors.white, size: 20),
+          Icon(icon, color: fgColor, size: 19),
           const SizedBox(width: 8),
         ],
-        Text(
-          text,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.4,
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: fgColor,
+              fontSize: 15.5,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.2,
+            ),
           ),
         ),
       ],
