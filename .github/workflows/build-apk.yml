@@ -19,7 +19,7 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: 'zulu'
-          java-version: '17'
+          java-version: '21'
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -49,7 +49,11 @@ jobs:
       - name: Build Android Release APK
         run: |
           cd mobile
-          flutter build apk --release --dart-define=BACKEND_HOST=soulm8-iota.vercel.app
+          if [ -n "${{ vars.GOOGLE_CLIENT_ID }}" ]; then
+            flutter build apk --release --dart-define=BACKEND_HOST=soulm8-iota.vercel.app --dart-define=GOOGLE_CLIENT_ID="${{ vars.GOOGLE_CLIENT_ID }}"
+          else
+            flutter build apk --release --dart-define=BACKEND_HOST=soulm8-iota.vercel.app
+          fi
 
       - name: Verify APK Signature
         run: |
@@ -64,9 +68,9 @@ jobs:
       - name: Publish Direct Public Download Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.4
-          name: "Soulm8 Android Release v1.0.4"
-          body: "Official signed Soulm8 Android APK install file (v1.0.4). Email OTP Verification + Full Glassy Aesthetic UI."
+          tag_name: v1.0.5
+          name: "Soulm8 Android Release v1.0.5"
+          body: "Official signed Soulm8 Android APK install file (v1.0.5). Direct Gmail Signup & Login + Glassy Aesthetic UI + Navigation & 401 Fixes."
           files: mobile/build/app/outputs/flutter-apk/app-release.apk
           make_latest: true
         env:

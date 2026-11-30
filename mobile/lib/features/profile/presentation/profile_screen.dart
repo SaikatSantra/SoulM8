@@ -26,8 +26,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(friendsControllerProvider.notifier).loadFriends();
-      _setupRealtimeNotifications();
+      if (ref.read(authControllerProvider).isAuthenticated) {
+        ref.read(friendsControllerProvider.notifier).loadFriends();
+        _setupRealtimeNotifications();
+      }
     });
   }
 

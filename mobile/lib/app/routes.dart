@@ -1,5 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'theme.dart';
+import '../core/widgets/glass_widgets.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
@@ -10,19 +13,41 @@ import '../features/ai_companion/presentation/ai_chat_screen.dart';
 import '../features/ai_companion/presentation/memories_screen.dart';
 import '../features/ai_companion/presentation/gallery_screen.dart';
 
+/// Bridges Riverpod auth state changes to GoRouter without recreating GoRouter itself.
+class _GoRouterRefreshNotifier extends ChangeNotifier {
+  _GoRouterRefreshNotifier(Ref ref) {
+    ref.listen<AuthState>(authControllerProvider, (prev, next) {
+      if (prev?.isInitializing != next.isInitializing ||
+          prev?.isAuthenticated != next.isAuthenticated) {
+        notifyListeners();
+      }
+    });
+  }
+}
+
 final routerProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authControllerProvider);
+  final refreshNotifier = _GoRouterRefreshNotifier(ref);
+  ref.onDispose(refreshNotifier.dispose);
 
   return GoRouter(
-    initialLocation: '/profile',
+    initialLocation: '/splash',
+    refreshListenable: refreshNotifier,
     redirect: (context, state) {
-      if (authState.isLoading) return null;
+      final authState = ref.read(authControllerProvider);
+      final loc = state.matchedLocation;
+
+      // Stay on splash while initial token check runs so ProfileScreen never mounts prematurely
+      if (authState.isInitializing) {
+        return loc == '/splash' ? null : '/splash';
+      }
 
       final isAuth = authState.isAuthenticated;
-      final loc = state.matchedLocation;
       final isAuthRoute =
           loc == '/login' || loc == '/register' || loc == '/verify-otp';
 
+      if (loc == '/splash') {
+        return isAuth ? '/profile' : '/login';
+      }
       if (!isAuth && !isAuthRoute) {
         return '/login';
       }
@@ -32,6 +57,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) => const _GlassySplashScreen(),
+      ),
       GoRoute(
         path: '/login',
         builder: (context, state) => const LoginScreen(),
@@ -78,3 +107,41 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+class _GlassySplashScreen extends StatelessWidget {
+  const _GlassySplashScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Soulm8Theme.deepPlum,
+      body: AmbientGlassBackground(
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GlassContainer(
+                borderRadius: 999,
+                blurSigma: 20,
+                opacity: 0.14,
+                tintColor: Soulm8Theme.primaryRose,
+                borderColor: Soulm8Theme.softPeach.withOpacity(0.4),
+                padding: const EdgeInsets.all(24),
+                child: const Text('💖', style: TextStyle(fontSize: 42)),
+              ),
+              const SizedBox(height: 20),
+              const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: Soulm8Theme.primaryRose,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

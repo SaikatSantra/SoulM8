@@ -52,7 +52,12 @@ export class EmailService {
 
       if (!response.ok) {
         const errBody = await response.text();
-        throw new Error(`Email delivery failed via Resend: ${errBody}`);
+        let friendlyMessage = errBody;
+        try {
+          const parsed = JSON.parse(errBody);
+          if (parsed?.message) friendlyMessage = parsed.message;
+        } catch (_) {}
+        throw new Error(`Email delivery failed: ${friendlyMessage}`);
       }
       return;
     }

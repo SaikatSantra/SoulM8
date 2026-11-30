@@ -9,10 +9,12 @@ import '../../ai_companion/presentation/ai_chat_controller.dart';
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) => AuthRepository());
 
-enum AuthActionResult { authenticated, requiresVerification, failed }
+enum AuthActionResult { authenticated, requiresVerification, cancelled, failed }
 
 class AuthState {
+  final bool isInitializing;
   final bool isLoading;
+  final bool isGoogleLoading;
   final bool isAuthenticated;
   final Map<String, dynamic>? user;
   final String? errorMessage;
@@ -21,7 +23,9 @@ class AuthState {
   final String? pendingPurpose;
 
   AuthState({
+    this.isInitializing = false,
     this.isLoading = false,
+    this.isGoogleLoading = false,
     this.isAuthenticated = false,
     this.user,
     this.errorMessage,
@@ -31,7 +35,9 @@ class AuthState {
   });
 
   AuthState copyWith({
+    bool? isInitializing,
     bool? isLoading,
+    bool? isGoogleLoading,
     bool? isAuthenticated,
     Map<String, dynamic>? user,
     String? errorMessage,
@@ -41,7 +47,9 @@ class AuthState {
     bool clearPending = false,
   }) {
     return AuthState(
+      isInitializing: isInitializing ?? this.isInitializing,
       isLoading: isLoading ?? this.isLoading,
+      isGoogleLoading: isGoogleLoading ?? this.isGoogleLoading,
       isAuthenticated: isAuthenticated ?? this.isAuthenticated,
       user: user ?? this.user,
       errorMessage: errorMessage,
@@ -62,14 +70,19 @@ class AuthController extends StateNotifier<AuthState> {
   final AuthRepository _repo;
   final Ref _ref;
 
-  AuthController(this._repo, this._ref) : super(AuthState(isLoading: true)) {
+  AuthController(this._repo, this._ref)
+      : super(AuthState(isInitializing: true, isLoading: false)) {
     checkInitialAuth();
   }
 
   Future<void> checkInitialAuth() async {
     final token = await SecureStorageService.getToken();
-    if (token == null) {
-      state = AuthState(isLoading: false, isAuthenticated: false);
+    if (token == null || token.isEmpty) {
+      state = AuthState(
+        isInitializing: false,
+        isLoading: false,
+        isAuthenticated: false,
+      );
       return;
     }
 
@@ -77,25 +90,37 @@ class AuthController extends StateNotifier<AuthState> {
       final user = await _repo.getMe();
       if (user != null) {
         state = AuthState(
+          isInitializing: false,
           isLoading: false,
           isAuthenticated: true,
           user: user,
         );
         SocketClient.connect();
       } else {
-        state = AuthState(isLoading: false, isAuthenticated: false);
+        // Token was invalid/expired on server; clear stale credentials
+        await SecureStorageService.clearAll();
+        state = AuthState(
+          isInitializing: false,
+          isLoading: false,
+          isAuthenticated: false,
+        );
       }
     } catch (_) {
       final localUserJson = await SecureStorageService.getUserRaw();
       if (localUserJson != null) {
         state = AuthState(
+          isInitializing: false,
           isLoading: false,
           isAuthenticated: true,
           user: jsonDecode(localUserJson),
         );
         SocketClient.connect();
       } else {
-        state = AuthState(isLoading: false, isAuthenticated: false);
+        state = AuthState(
+          isInitializing: false,
+          isLoading: false,
+          isAuthenticated: false,
+        );
       }
     }
   }
@@ -109,38 +134,51 @@ class AuthController extends StateNotifier<AuthState> {
 
   Future<void> _activateAuthenticatedSession(Map<String, dynamic> user) async {
     state = AuthState(
+      isInitializing: false,
       isLoading: false,
       isAuthenticated: true,
       user: user,
     );
     await SocketClient.connect();
     _ref.read(friendsControllerProvider.notifier).loadFriends();
-    _ref.read(aiChatControllerProvider.notifier).loadHistory();
+    _ref.read(aiChatControllerProvider.notifier).init();
   }
 
+  String _formatError(Object e) =>
+      e.toString().replaceFirst(RegExp(r'^Exception:\s*'), '');
+
   Future<AuthActionResult> login(String identifier, String password) async {
-    state = state.copyWith(isLoading: true, errorMessage: null, clearPending: true);
+    state = state.copyWith(
+      isInitializing: false,
+      isLoading: true,
+      errorMessage: null,
+      clearPending: true,
+    );
     try {
       await _prepareCleanSession();
       final res = await _repo.login(identifier: identifier, password: password);
 
       if (res['requiresVerification'] == true) {
         state = state.copyWith(
+          isInitializing: false,
           isLoading: false,
           isAuthenticated: false,
           pendingVerificationEmail: res['email']?.toString(),
-          pendingMaskedEmail: res['maskedEmail']?.toString() ?? res['email']?.toString(),
+          pendingMaskedEmail:
+              res['maskedEmail']?.toString() ?? res['email']?.toString(),
           pendingPurpose: res['purpose']?.toString() ?? 'LOGIN',
         );
         return AuthActionResult.requiresVerification;
       }
 
-      await _activateAuthenticatedSession(Map<String, dynamic>.from(res['user'] as Map));
+      await _activateAuthenticatedSession(
+          Map<String, dynamic>.from(res['user'] as Map));
       return AuthActionResult.authenticated;
     } catch (e) {
       state = state.copyWith(
+        isInitializing: false,
         isLoading: false,
-        errorMessage: e.toString().replaceAll('Exception: ', ''),
+        errorMessage: _formatError(e),
       );
       return AuthActionResult.failed;
     }
@@ -155,7 +193,12 @@ class AuthController extends StateNotifier<AuthState> {
     String? companionName,
     String? companionGender,
   }) async {
-    state = state.copyWith(isLoading: true, errorMessage: null, clearPending: true);
+    state = state.copyWith(
+      isInitializing: false,
+      isLoading: true,
+      errorMessage: null,
+      clearPending: true,
+    );
     try {
       await _prepareCleanSession();
       final res = await _repo.register(
@@ -170,21 +213,59 @@ class AuthController extends StateNotifier<AuthState> {
 
       if (res['requiresVerification'] == true) {
         state = state.copyWith(
+          isInitializing: false,
           isLoading: false,
           isAuthenticated: false,
           pendingVerificationEmail: res['email']?.toString(),
-          pendingMaskedEmail: res['maskedEmail']?.toString() ?? res['email']?.toString(),
+          pendingMaskedEmail:
+              res['maskedEmail']?.toString() ?? res['email']?.toString(),
           pendingPurpose: res['purpose']?.toString() ?? 'REGISTER',
         );
         return AuthActionResult.requiresVerification;
       }
 
-      await _activateAuthenticatedSession(Map<String, dynamic>.from(res['user'] as Map));
+      await _activateAuthenticatedSession(
+          Map<String, dynamic>.from(res['user'] as Map));
       return AuthActionResult.authenticated;
     } catch (e) {
       state = state.copyWith(
+        isInitializing: false,
         isLoading: false,
-        errorMessage: e.toString().replaceAll('Exception: ', ''),
+        errorMessage: _formatError(e),
+      );
+      return AuthActionResult.failed;
+    }
+  }
+
+  Future<AuthActionResult> signInWithGoogle({
+    String? companionName,
+    String? companionGender,
+  }) async {
+    state = state.copyWith(
+      isInitializing: false,
+      isGoogleLoading: true,
+      errorMessage: null,
+      clearPending: true,
+    );
+    try {
+      await _prepareCleanSession();
+      final res = await _repo.signInWithGoogle(
+        companionName: companionName,
+        companionGender: companionGender,
+      );
+
+      if (res == null) {
+        state = state.copyWith(isGoogleLoading: false);
+        return AuthActionResult.cancelled;
+      }
+
+      await _activateAuthenticatedSession(
+          Map<String, dynamic>.from(res['user'] as Map));
+      return AuthActionResult.authenticated;
+    } catch (e) {
+      state = state.copyWith(
+        isGoogleLoading: false,
+        errorMessage: _formatError(e),
       );
       return AuthActionResult.failed;
     }
@@ -194,12 +275,13 @@ class AuthController extends StateNotifier<AuthState> {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final res = await _repo.verifyOtp(email: email, otp: otp);
-      await _activateAuthenticatedSession(Map<String, dynamic>.from(res['user'] as Map));
+      await _activateAuthenticatedSession(
+          Map<String, dynamic>.from(res['user'] as Map));
       return true;
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: e.toString().replaceAll('Exception: ', ''),
+        errorMessage: _formatError(e),
       );
       return false;
     }
@@ -212,14 +294,16 @@ class AuthController extends StateNotifier<AuthState> {
       return res['message']?.toString() ?? 'Verification code resent!';
     } catch (e) {
       state = state.copyWith(
-        errorMessage: e.toString().replaceAll('Exception: ', ''),
+        errorMessage: _formatError(e),
       );
       return null;
     }
   }
 
   void clearError() {
-    state = state.copyWith(errorMessage: null);
+    if (state.errorMessage != null) {
+      state = state.copyWith(errorMessage: null);
+    }
   }
 
   void clearPendingVerification() {
@@ -242,7 +326,7 @@ class AuthController extends StateNotifier<AuthState> {
       state = state.copyWith(user: updatedUser);
       return true;
     } catch (e) {
-      state = state.copyWith(errorMessage: e.toString().replaceAll('Exception: ', ''));
+      state = state.copyWith(errorMessage: _formatError(e));
       return false;
     }
   }
@@ -258,11 +342,12 @@ class AuthController extends StateNotifier<AuthState> {
     await LocalDatabaseHelper.wipeAllLocalData();
     _ref.read(friendsControllerProvider.notifier).reset();
     _ref.read(aiChatControllerProvider.notifier).reset();
-    state = AuthState(isAuthenticated: false);
+    state = AuthState(isInitializing: false, isAuthenticated: false);
   }
 }
 
-final authControllerProvider = StateNotifierProvider<AuthController, AuthState>((ref) {
+final authControllerProvider =
+    StateNotifierProvider<AuthController, AuthState>((ref) {
   final repo = ref.watch(authRepositoryProvider);
   return AuthController(repo, ref);
 });

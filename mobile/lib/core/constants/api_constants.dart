@@ -4,6 +4,13 @@ import 'package:flutter/foundation.dart';
 class ApiConstants {
   // Allow overriding with --dart-define=BACKEND_HOST=soulm8-iota.vercel.app
   static const String _customHost = String.fromEnvironment('BACKEND_HOST', defaultValue: '');
+  static const String googleClientId = String.fromEnvironment(
+    'GOOGLE_CLIENT_ID',
+    defaultValue:
+        '719218588196-59ijl7f5rpje5p5mgo4oupt545dplomk.apps.googleusercontent.com',
+  );
+  static const bool enableGoogleSignIn =
+      bool.fromEnvironment('ENABLE_GOOGLE_SIGN_IN', defaultValue: false);
 
   static String get host {
     if (_customHost.isNotEmpty) {
@@ -41,6 +48,7 @@ class ApiConstants {
   // Auth
   static const String register = '/auth/register';
   static const String login = '/auth/login';
+  static const String googleAuth = '/auth/google';
   static const String verifyOtp = '/auth/verify-otp';
   static const String resendOtp = '/auth/resend-otp';
   static const String me = '/auth/me';

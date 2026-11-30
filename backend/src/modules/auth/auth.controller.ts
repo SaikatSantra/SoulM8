@@ -41,6 +41,21 @@ export class AuthController {
     }
   }
 
+  static async googleLogin(req: Request, res: Response): Promise<void> {
+    try {
+      const { idToken, accessToken, companionName, companionGender } = req.body;
+      const result = await AuthService.loginWithGoogle({
+        idToken,
+        accessToken,
+        companionName,
+        companionGender,
+      });
+      res.status(200).json(result);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message || 'Google Sign-In failed' });
+    }
+  }
+
   static async getMe(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
       if (!req.user?.id) {

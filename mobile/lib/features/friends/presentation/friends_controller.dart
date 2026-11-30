@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/friends_repository.dart';
 import '../../../core/network/socket_client.dart';
+import '../../../core/storage/secure_storage.dart';
 
 final friendsRepositoryProvider = Provider<FriendsRepository>((ref) => FriendsRepository());
 
@@ -40,8 +41,15 @@ class FriendsController extends StateNotifier<FriendsState> {
   final FriendsRepository _repo;
 
   FriendsController(this._repo) : super(FriendsState()) {
-    loadFriends();
+    _initIfAuthenticated();
     _setupRealtimeListeners();
+  }
+
+  Future<void> _initIfAuthenticated() async {
+    final token = await SecureStorageService.getToken();
+    if (token != null && token.isNotEmpty) {
+      await loadFriends();
+    }
   }
 
   void reset() {
@@ -68,6 +76,11 @@ class FriendsController extends StateNotifier<FriendsState> {
   }
 
   Future<void> loadFriends() async {
+    final token = await SecureStorageService.getToken();
+    if (token == null || token.isEmpty) {
+      state = state.copyWith(isLoading: false);
+      return;
+    }
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final list = await _repo.getFriendsList();

@@ -2,7 +2,7 @@ name: soulm8_app
 description: "Soulm8 - Emotionally Grounded Mobile AI Companion & Wellness App"
 publish_to: 'none'
 
-version: 1.0.4+5
+version: 1.0.5+6
 
 environment:
   sdk: ^3.14.0
@@ -19,6 +19,7 @@ dependencies:
   # Networking & Realtime
   dio: ^5.7.0
   socket_io_client: ^3.0.2
+  google_sign_in: ^6.2.2
 
   # Persistence & Offline Storage
   path: ^1.9.0

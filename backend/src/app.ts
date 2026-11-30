@@ -63,6 +63,7 @@ app.get('/api/health', (req, res) => {
 const authRouter = express.Router();
 authRouter.post('/register', AuthController.register);
 authRouter.post('/login', AuthController.login);
+authRouter.post('/google', AuthController.googleLogin);
 authRouter.post('/verify-otp', AuthController.verifyOtp);
 authRouter.post('/resend-otp', AuthController.resendOtp);
 authRouter.get('/me', requireAuth, AuthController.getMe);

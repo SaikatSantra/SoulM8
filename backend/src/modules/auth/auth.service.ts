@@ -20,6 +20,20 @@ export interface LoginDTO {
   password: string;
 }
 
+export interface GoogleAuthDTO {
+  idToken?: string;
+  accessToken?: string;
+  companionName?: string;
+  companionGender?: string;
+}
+
+interface VerifiedGoogleProfile {
+  googleSub: string;
+  email: string;
+  displayName: string;
+  avatarUrl?: string;
+}
+
 const OTP_EXPIRY_MS = 10 * 60 * 1000; // 10 minutes
 const OTP_RESEND_COOLDOWN_MS = 45 * 1000; // 45 seconds
 const MAX_OTP_ATTEMPTS = 5;
@@ -44,6 +58,8 @@ export class AuthService {
       displayName: user.displayName,
       bio: user.bio,
       avatarUrl: user.avatarUrl,
+      authProvider: user.authProvider || 'LOCAL',
+      hasPassword: Boolean(user.passwordHash),
       isEmailVerified: Boolean(user.isEmailVerified),
       companion: user.companionProfile,
       pulse: user.relationshipPulse,
@@ -100,7 +116,7 @@ export class AuthService {
   static async register(dto: RegisterDTO) {
     const cleanEmail = dto.email?.toLowerCase().trim() || '';
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      throw new Error('Please provide a valid email address for OTP verification.');
+      throw new Error('Please provide a valid Gmail or email address.');
     }
     if (!dto.password || dto.password.length < 6) {
       throw new Error('Password must be at least 6 characters long.');
@@ -111,7 +127,7 @@ export class AuthService {
 
     const existingEmail = await prisma.user.findUnique({ where: { email: cleanEmail } });
     if (existingEmail) {
-      if (!existingEmail.isEmailVerified) {
+      if (!existingEmail.isEmailVerified && ENV.REQUIRE_SIGNUP_OTP) {
         throw new Error('An unverified account with this email already exists. Please log in to complete verification.');
       }
       throw new Error('An account with this email already exists.');
@@ -133,7 +149,7 @@ export class AuthService {
         displayName: dto.displayName.trim(),
         bio: dto.bio || 'Finding peace, healing, and connection.',
         passwordHash,
-        isEmailVerified: false,
+        isEmailVerified: !ENV.REQUIRE_SIGNUP_OTP,
         avatarUrl: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(dto.displayName)}`,
         companionProfile: {
           create: {
@@ -157,6 +173,15 @@ export class AuthService {
         relationshipPulse: true,
       },
     });
+
+    if (!ENV.REQUIRE_SIGNUP_OTP) {
+      const token = this.issueToken(user.id);
+      return {
+        requiresVerification: false,
+        token,
+        user: this.formatUser(user),
+      };
+    }
 
     try {
       await this.createAndSendOtp(cleanEmail, user.displayName, 'REGISTER');
@@ -197,16 +222,21 @@ export class AuthService {
       throw new Error('Invalid email/phone or password.');
     }
 
+    if (!user.passwordHash) {
+      throw new Error('This account uses Google Sign-In. Please tap "Continue with Google" to log in.');
+    }
+
     const isMatch = await bcrypt.compare(dto.password, user.passwordHash);
     if (!isMatch) {
       throw new Error('Invalid email/phone or password.');
     }
 
-    if (!user.email) {
-      throw new Error('This account has no email address linked for OTP verification.');
-    }
-
-    if (ENV.REQUIRE_LOGIN_OTP || !user.isEmailVerified) {
+    // Existing & verified accounts (and all signups when REQUIRE_SIGNUP_OTP=false) log in directly.
+    const requiresOtp = (!user.isEmailVerified && ENV.REQUIRE_SIGNUP_OTP) || ENV.REQUIRE_LOGIN_OTP;
+    if (requiresOtp) {
+      if (!user.email) {
+        throw new Error('Please link an email address to complete Email OTP verification.');
+      }
       const purpose: OtpPurpose = user.isEmailVerified ? 'LOGIN' : 'REGISTER';
       await this.createAndSendOtp(user.email, user.displayName, purpose);
 
@@ -222,6 +252,171 @@ export class AuthService {
     const token = this.issueToken(user.id);
     return {
       requiresVerification: false,
+      token,
+      user: this.formatUser(user),
+    };
+  }
+
+  /**
+   * Verifies a Google ID Token or OAuth Access Token directly via Google's official endpoints
+   * so both Android (idToken) and Flutter Web (accessToken / idToken) are securely supported.
+   */
+  public static async verifyGoogleTokens(dto: GoogleAuthDTO): Promise<VerifiedGoogleProfile> {
+    const allowedAudiences = ENV.GOOGLE_CLIENT_ID
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    if (dto.idToken && dto.idToken.trim().length > 10) {
+      const res = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(dto.idToken.trim())}`
+      );
+      if (!res.ok) {
+        throw new Error('Google ID token verification failed or expired.');
+      }
+      const data = (await res.json()) as any;
+      if (!data.sub || !data.email) {
+        throw new Error('Google token did not include a verified email.');
+      }
+      if (data.email_verified !== 'true' && data.email_verified !== true) {
+        throw new Error('Your Google account email is not verified.');
+      }
+      if (allowedAudiences.length > 0 && !allowedAudiences.includes(data.aud)) {
+        throw new Error('Google token audience does not match this Soulm8 app.');
+      }
+
+      return {
+        googleSub: String(data.sub),
+        email: String(data.email).toLowerCase().trim(),
+        displayName: String(data.name || data.email.split('@')[0]).trim(),
+        avatarUrl: data.picture ? String(data.picture) : undefined,
+      };
+    }
+
+    if (dto.accessToken && dto.accessToken.trim().length > 10) {
+      const token = dto.accessToken.trim();
+      if (allowedAudiences.length > 0) {
+        const infoRes = await fetch(
+          `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(token)}`
+        );
+        if (!infoRes.ok) {
+          throw new Error('Google access token verification failed or expired.');
+        }
+        const info = (await infoRes.json()) as any;
+        const aud = String(info.aud || info.azp || '');
+        if (!allowedAudiences.includes(aud)) {
+          throw new Error('Google access token client does not match this Soulm8 app.');
+        }
+      }
+
+      const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!userInfoRes.ok) {
+        throw new Error('Could not fetch profile from Google.');
+      }
+      const profile = (await userInfoRes.json()) as any;
+      if (!profile.sub || !profile.email) {
+        throw new Error('Google account did not return an email address.');
+      }
+      if (profile.email_verified === false) {
+        throw new Error('Your Google account email is not verified.');
+      }
+
+      return {
+        googleSub: String(profile.sub),
+        email: String(profile.email).toLowerCase().trim(),
+        displayName: String(profile.name || profile.email.split('@')[0]).trim(),
+        avatarUrl: profile.picture ? String(profile.picture) : undefined,
+      };
+    }
+
+    throw new Error('Google credential (idToken or accessToken) is required.');
+  }
+
+  /**
+   * Direct Sign-In / Sign-Up via verified Google Account.
+   * Automatically links to an existing account with matching email if one exists.
+   */
+  static async loginWithGoogle(dto: GoogleAuthDTO) {
+    const profile = await this.verifyGoogleTokens(dto);
+
+    let user = await prisma.user.findFirst({
+      where: {
+        OR: [{ googleId: profile.googleSub }, { email: profile.email }],
+      },
+      include: {
+        companionProfile: true,
+        relationshipPulse: true,
+      },
+    });
+
+    let isNewUser = false;
+
+    if (user) {
+      const nextProvider = user.passwordHash ? 'LOCAL_AND_GOOGLE' : 'GOOGLE';
+      const shouldUpdateAvatar =
+        Boolean(profile.avatarUrl) &&
+        (!user.avatarUrl || user.avatarUrl.includes('api.dicebear.com'));
+
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          googleId: user.googleId || profile.googleSub,
+          isEmailVerified: true,
+          authProvider: nextProvider,
+          ...(shouldUpdateAvatar ? { avatarUrl: profile.avatarUrl } : {}),
+        },
+        include: {
+          companionProfile: true,
+          relationshipPulse: true,
+        },
+      });
+    } else {
+      isNewUser = true;
+      const gender = dto.companionGender?.toLowerCase() === 'male' ? 'male' : 'female';
+      const defaultCompanion = gender === 'male' ? 'Kabir' : 'Mira';
+
+      user = await prisma.user.create({
+        data: {
+          email: profile.email,
+          googleId: profile.googleSub,
+          authProvider: 'GOOGLE',
+          passwordHash: null,
+          displayName: profile.displayName,
+          bio: 'Finding peace, healing, and connection.',
+          isEmailVerified: true,
+          avatarUrl:
+            profile.avatarUrl ||
+            `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(profile.displayName)}`,
+          companionProfile: {
+            create: {
+              name: dto.companionName?.trim() || defaultCompanion,
+              gender,
+              currentMode: 'ROMANTIC',
+              languageStyle: 'HINGLISH',
+            },
+          },
+          relationshipPulse: {
+            create: {
+              closenessScore: 15,
+              currentMood: 'Warm & curious to meet you',
+              lastEmotionalState: 'Welcome to Soulm8! Ready to listen whenever you need.',
+              activeNicknames: 'sweetheart,dear,baby',
+            },
+          },
+        },
+        include: {
+          companionProfile: true,
+          relationshipPulse: true,
+        },
+      });
+    }
+
+    const token = this.issueToken(user.id);
+    return {
+      requiresVerification: false,
+      isNewUser,
       token,
       user: this.formatUser(user),
     };

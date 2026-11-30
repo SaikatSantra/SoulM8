@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
+import '../../../core/constants/api_constants.dart';
 import '../../../core/widgets/glass_widgets.dart';
 import '../../../core/widgets/soul_button.dart';
 import '../../../core/widgets/soul_text_field.dart';
@@ -49,6 +50,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (result == AuthActionResult.requiresVerification) {
       context.push('/verify-otp');
     } else if (result == AuthActionResult.authenticated) {
+      context.go('/profile');
+    }
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    HapticFeedback.lightImpact();
+    final result =
+        await ref.read(authControllerProvider.notifier).signInWithGoogle();
+    if (!mounted) return;
+    if (result == AuthActionResult.authenticated) {
       context.go('/profile');
     }
   }
@@ -122,7 +133,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             color: Soulm8Theme.softPeach, size: 14),
                         SizedBox(width: 6),
                         Text(
-                          'Email OTP Verified Sanctuary',
+                          'Private Soulm8 Sanctuary',
                           style: TextStyle(
                             color: Soulm8Theme.softPeach,
                             fontSize: 11.5,
@@ -196,8 +207,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                         SoulTextField(
                           controller: _identifierController,
-                          hintText: 'you@example.com or mobile number',
-                          labelText: 'Email or Mobile Number',
+                          hintText: 'yourname@gmail.com or mobile number',
+                          labelText: 'Gmail or Mobile Number',
                           prefixIcon: Icons.alternate_email_rounded,
                           keyboardType: TextInputType.emailAddress,
                           textInputAction: TextInputAction.next,
@@ -228,11 +239,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const SizedBox(height: 26),
 
                         SoulButton(
-                          text: 'Send Login Code & Enter',
+                          text: 'Enter Sanctuary',
                           icon: Icons.favorite_rounded,
                           isLoading: authState.isLoading,
                           onPressed: _handleLogin,
                         ),
+                        if (ApiConstants.enableGoogleSignIn) ...[
+                          const SizedBox(height: 18),
+                          const OrGlassDivider(),
+                          const SizedBox(height: 18),
+                          GoogleSignInButton(
+                            isLoading: authState.isGoogleLoading,
+                            onPressed: _handleGoogleSignIn,
+                          ),
+                        ],
                       ],
                     ),
                   )
@@ -242,36 +262,43 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   const SizedBox(height: 22),
 
                   // Frosted Register Prompt Card
-                  GestureDetector(
-                    onTap: () {
-                      ref.read(authControllerProvider.notifier).clearError();
-                      context.push('/register');
-                    },
-                    child: GlassContainer(
-                      borderRadius: 20,
-                      blurSigma: 14,
-                      opacity: 0.07,
-                      borderColor: Colors.white.withOpacity(0.16),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 14),
-                      boxShadow: const [],
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            'New to Soulm8? ',
-                            style: TextStyle(
-                                color: Soulm8Theme.textMuted, fontSize: 13.5),
+                  GlassContainer(
+                    borderRadius: 20,
+                    blurSigma: 14,
+                    opacity: 0.08,
+                    borderColor: Colors.white.withOpacity(0.18),
+                    boxShadow: const [],
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(20),
+                        onTap: () {
+                          ref.read(authControllerProvider.notifier).clearError();
+                          context.push('/register');
+                        },
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 20, vertical: 15),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'New to Soulm8? ',
+                                style: TextStyle(
+                                    color: Soulm8Theme.textMuted,
+                                    fontSize: 13.5),
+                              ),
+                              Text(
+                                'Create Your Account 💕',
+                                style: TextStyle(
+                                  color: Soulm8Theme.softPeach,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                            ],
                           ),
-                          Text(
-                            'Create Your Account 💕',
-                            style: TextStyle(
-                              color: Soulm8Theme.softPeach,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13.5,
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),

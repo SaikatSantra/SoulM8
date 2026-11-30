@@ -57,6 +57,11 @@ class AIChatController extends StateNotifier<AIChatState> {
 
   Future<void> init() async {
     try {
+      final token = await SecureStorageService.getToken();
+      if (token == null || token.isEmpty) {
+        state = state.copyWith(isLoading: false);
+        return;
+      }
       final savedMode = await SecureStorageService.getCompanionMode();
       state = state.copyWith(activeMode: savedMode);
       await loadHistory();

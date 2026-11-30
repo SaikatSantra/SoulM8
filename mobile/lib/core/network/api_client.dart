@@ -28,8 +28,18 @@ class ApiClient {
           debugPrint('✅ [API Response] ${response.statusCode} from ${response.requestOptions.uri}');
           return handler.next(response);
         },
-        onError: (DioException e, handler) {
+        onError: (DioException e, handler) async {
           debugPrint('❌ [API Error] ${e.type} on ${e.requestOptions.uri}: ${e.message}');
+          if (e.response?.statusCode == 401) {
+            final path = e.requestOptions.path;
+            final isAuthEndpoint = path.contains('/auth/login') ||
+                path.contains('/auth/register') ||
+                path.contains('/auth/verify-otp') ||
+                path.contains('/auth/resend-otp');
+            if (!isAuthEndpoint) {
+              await SecureStorageService.clearAll();
+            }
+          }
           return handler.next(e);
         },
       ),

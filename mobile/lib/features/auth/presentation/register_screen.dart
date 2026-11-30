@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
+import '../../../core/constants/api_constants.dart';
 import '../../../core/widgets/glass_widgets.dart';
 import '../../../core/widgets/soul_button.dart';
 import '../../../core/widgets/soul_text_field.dart';
@@ -62,7 +63,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     if (email.isEmpty || !email.contains('@')) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            content: Text('Please enter a valid email for OTP verification')),
+            content: Text('Please enter a valid Gmail or email address')),
       );
       return;
     }
@@ -94,6 +95,22 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     }
   }
 
+  Future<void> _handleGoogleRegister() async {
+    HapticFeedback.lightImpact();
+    final companionName = _companionNameController.text.trim();
+    final result =
+        await ref.read(authControllerProvider.notifier).signInWithGoogle(
+              companionName: companionName.isNotEmpty
+                  ? companionName
+                  : (_companionGender == 'male' ? 'Kabir' : 'Mira'),
+              companionGender: _companionGender,
+            );
+    if (!mounted) return;
+    if (result == AuthActionResult.authenticated) {
+      context.go('/profile');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
@@ -115,7 +132,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                     GestureDetector(
                       onTap: () {
                         ref.read(authControllerProvider.notifier).clearError();
-                        context.pop();
+                        if (context.canPop()) {
+                          context.pop();
+                        } else {
+                          context.go('/login');
+                        }
                       },
                       child: const GlassPill(
                         padding:
@@ -141,11 +162,11 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.mark_email_unread_outlined,
+                          Icon(Icons.mail_outline_rounded,
                               color: Soulm8Theme.softPeach, size: 14),
                           SizedBox(width: 6),
                           Text(
-                            'Email OTP Protected',
+                            'Simple Gmail Setup',
                             style: TextStyle(
                                 color: Soulm8Theme.softPeach,
                                 fontSize: 11.5,
@@ -252,8 +273,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                       const SizedBox(height: 14),
                       SoulTextField(
                         controller: _emailController,
-                        hintText: 'you@example.com (receives OTP code)',
-                        labelText: 'Email Address *',
+                        hintText: 'yourname@gmail.com',
+                        labelText: 'Gmail / Email Address *',
                         prefixIcon: Icons.email_outlined,
                         keyboardType: TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
@@ -368,22 +389,40 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                 const SizedBox(height: 24),
 
                 SoulButton(
-                  text: 'Send Verification Code 💌',
+                  text: 'Create Account 💖',
                   isLoading: authState.isLoading,
                   onPressed: _handleRegister,
                 ),
+                if (ApiConstants.enableGoogleSignIn) ...[
+                  const SizedBox(height: 16),
+                  const OrGlassDivider(text: 'or quick join with'),
+                  const SizedBox(height: 16),
+                  GoogleSignInButton(
+                    isLoading: authState.isGoogleLoading,
+                    label: 'Continue with Google',
+                    onPressed: _handleGoogleRegister,
+                  ),
+                ],
                 const SizedBox(height: 16),
 
                 Center(
                   child: GestureDetector(
-                    onTap: () => context.pop(),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      ref.read(authControllerProvider.notifier).clearError();
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go('/login');
+                      }
+                    },
                     child: const Padding(
                       padding: EdgeInsets.symmetric(vertical: 8),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'Already verified? ',
+                            'Already have an account? ',
                             style: TextStyle(
                                 color: Soulm8Theme.textMuted, fontSize: 13.5),
                           ),

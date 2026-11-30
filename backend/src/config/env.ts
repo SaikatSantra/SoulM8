@@ -22,5 +22,7 @@ export const ENV = {
   SMTP_USER: process.env.SMTP_USER || '',
   SMTP_PASS: process.env.SMTP_PASS || '',
   EMAIL_FROM: process.env.EMAIL_FROM || process.env.SMTP_USER || 'Soulm8 Sanctuary <onboarding@resend.dev>',
-  REQUIRE_LOGIN_OTP: process.env.REQUIRE_LOGIN_OTP !== 'false',
+  REQUIRE_SIGNUP_OTP: process.env.REQUIRE_SIGNUP_OTP === 'true',
+  REQUIRE_LOGIN_OTP: process.env.REQUIRE_LOGIN_OTP === 'true',
+  GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || '',
 };
