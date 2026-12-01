@@ -169,11 +169,12 @@ void main() {
     await _pumpFrames(tester, count: 4);
     expect(find.textContaining('sparkle'), findsWidgets);
 
-    // Close Touch & Play and verify Customize Companion modal (Image, Name, Age, no presets)
+    // Close Touch & Play and verify Customize Companion modal (Image, Name, Age, Gender, no presets)
     await tester.tap(find.byIcon(Icons.close_rounded));
     await _pumpFrames(tester, count: 4);
 
-    final customizeBtn = find.text('Customize Partner (Image, Name, Age)');
+    final customizeBtn =
+        find.text('Customize Partner (Image, Name, Age, Gender)');
     await tester.ensureVisible(customizeBtn);
     await tester.tap(customizeBtn);
     await _pumpFrames(tester, count: 4);
@@ -181,6 +182,10 @@ void main() {
     expect(find.text('Customize Companion'), findsOneWidget);
     expect(find.text('Companion Name'), findsOneWidget);
     expect(find.text('Companion Age'), findsOneWidget);
+    expect(find.text('Companion Gender'), findsOneWidget);
+    expect(find.text('Female 👩'), findsOneWidget);
+    expect(find.text('Male 👨'), findsOneWidget);
+    expect(find.text('Trans 🏳️‍⚧️'), findsOneWidget);
     expect(find.text('Choose Image from Gallery'), findsOneWidget);
     expect(find.text('Or Select a Preset Look'), findsNothing);
   });

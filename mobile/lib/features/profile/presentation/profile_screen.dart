@@ -123,6 +123,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final companion = user?['companion'];
     final companionName = companion?['name'] ?? 'Mira';
     final companionAge = companion?['age'] ?? 23;
+    final rawGender = (companion?['gender'] ?? 'female').toString().toLowerCase();
+    final companionGenderLabel = rawGender == 'male'
+        ? 'Male'
+        : (rawGender == 'transgender' ? 'Trans' : 'Female');
     final companionMode = companion?['currentMode'] ?? 'ROMANTIC';
     final rawCompanionAvatar = companion?['avatarUrl']?.toString() ?? '';
     final companionAvatarUrl = rawCompanionAvatar.startsWith('http://localhost:5000')
@@ -331,7 +335,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          'Age $companionAge • Attentive memory',
+                                          'Age $companionAge • $companionGenderLabel',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(
@@ -373,7 +377,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ),
                               const SizedBox(height: 10),
                               SoulButton(
-                                text: 'Customize Partner (Image, Name, Age)',
+                                text: 'Customize Partner (Image, Name, Age, Gender)',
                                 icon: Icons.tune_rounded,
                                 isGlassySecondary: true,
                                 onPressed: () => CompanionSettingsDialog.show(

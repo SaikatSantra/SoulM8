@@ -223,7 +223,7 @@ class _CompanionSettingsDialogState
                                 ),
                               ),
                               Text(
-                                'Photo, name, age & persona',
+                                'Photo, name, age & gender',
                                 style: TextStyle(
                                   color: Soulm8Theme.inkSecondary,
                                   fontSize: 12,
@@ -364,11 +364,11 @@ class _CompanionSettingsDialogState
               ),
               const SizedBox(height: 18),
 
-              // Gender Acting Persona Selector
+              // Companion Gender Selector
               const Padding(
                 padding: EdgeInsets.only(left: 4, bottom: 8),
                 child: Text(
-                  'Partner Gender Persona',
+                  'Companion Gender',
                   style: TextStyle(
                     color: Soulm8Theme.inkPrimary,
                     fontSize: 13,
@@ -381,7 +381,7 @@ class _CompanionSettingsDialogState
                   Expanded(
                     child: _genderButton(
                       gender: 'female',
-                      label: 'Girl 👩',
+                      label: 'Female 👩',
                       defaultName: 'Mira',
                     ),
                   ),
@@ -389,7 +389,7 @@ class _CompanionSettingsDialogState
                   Expanded(
                     child: _genderButton(
                       gender: 'male',
-                      label: 'Boy 👨',
+                      label: 'Male 👨',
                       defaultName: 'Kabir',
                     ),
                   ),

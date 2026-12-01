@@ -209,7 +209,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                         ),
                                       ),
                                       const Text(
-                                        'Customize voice, tone & emotional mode',
+                                        'Customize image, name, age & gender',
                                         style: TextStyle(
                                           color: Soulm8Theme.inkSecondary,
                                           fontSize: 12,
