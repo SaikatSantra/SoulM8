@@ -79,8 +79,10 @@ model CompanionProfile {
   id               String   @id @default(uuid())
   userId           String   @unique
   name             String   @default("Soulie")
+  age              Int      @default(23)
   currentMode      String   @default("ROMANTIC")
   gender           String   @default("female")
+  avatarUrl        String?
   languageStyle    String   @default("HINGLISH")
   
   avatarFaceShape  String   @default("oval_01")

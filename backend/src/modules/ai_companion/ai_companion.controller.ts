@@ -33,9 +33,10 @@ export class AICompanionController {
   static async updateCompanion(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
       const userId = req.user!.id;
-      const { name, gender, avatarUrl, languageStyle } = req.body;
+      const { name, age, gender, avatarUrl, languageStyle } = req.body;
       const result = await AICompanionService.updateCompanionProfile(userId, {
         name,
+        age,
         gender,
         avatarUrl,
         languageStyle,

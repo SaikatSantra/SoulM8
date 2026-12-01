@@ -176,7 +176,8 @@ export class AICompanionService {
         history,
         timeContext,
         progressionState,
-        userPhotoUrl
+        userPhotoUrl,
+        profile.age ?? 23
       );
     } else {
       // Zero Downtime Local Empathetic Companion Simulator
@@ -502,7 +503,8 @@ export class AICompanionService {
     history: HistoryMessage[] = [],
     timeContext?: ConversationTimeContext,
     progressionState?: RomanticProgressionState,
-    userPhotoUrl?: string
+    userPhotoUrl?: string,
+    companionAge: number = 23
   ): Promise<string> {
     try {
       const promptTemplate =
@@ -529,6 +531,7 @@ export class AICompanionService {
         .replace(/{{TIME_CONTINUITY_GUIDANCE}}/g, timeInfo.timeContextSummary)}
 
 ${genderPersona}
+- Companion Age: ${companionAge} years old.
 
 [DYNAMIC LANGUAGE MIRRORING MANDATE - CRITICAL]:
 The user's latest message is in: ${detectedLang}.
@@ -985,17 +988,26 @@ CRITICAL NATURAL CHATTING MANDATE:
   }
 
   /**
-   * Updates companion profile: name, gender, avatarUrl, languageStyle.
+   * Updates companion profile: name, age, gender, avatarUrl, languageStyle.
    */
   static async updateCompanionProfile(
     userId: string,
-    data: { name?: string; gender?: string; avatarUrl?: string; languageStyle?: string }
+    data: { name?: string; age?: number | string; gender?: string; avatarUrl?: string | null; languageStyle?: string }
   ) {
     const updateData: any = {};
     if (data.name && data.name.trim()) updateData.name = data.name.trim();
+    if (data.age !== undefined && data.age !== null && `${data.age}`.trim() !== '') {
+      const parsedAge = parseInt(String(data.age), 10);
+      if (Number.isNaN(parsedAge) || parsedAge < 18 || parsedAge > 99) {
+        throw new Error('Companion age must be between 18 and 99.');
+      }
+      updateData.age = parsedAge;
+    }
     if (data.gender && data.gender.trim()) updateData.gender = data.gender.toLowerCase().trim();
-    if (data.avatarUrl !== undefined) updateData.avatarUrl = data.avatarUrl;
+    if (data.avatarUrl !== undefined) updateData.avatarUrl = data.avatarUrl || null;
     if (data.languageStyle && data.languageStyle.trim()) updateData.languageStyle = data.languageStyle.trim();
+
+    const safeAge = updateData.age ?? 23;
 
     const profile = await prisma.companionProfile.upsert({
       where: { userId },
@@ -1003,8 +1015,9 @@ CRITICAL NATURAL CHATTING MANDATE:
       create: {
         userId,
         name: data.name || (data.gender === 'male' ? 'Kabir' : 'Mira'),
+        age: safeAge,
         gender: data.gender || 'female',
-        avatarUrl: data.avatarUrl,
+        avatarUrl: data.avatarUrl || null,
         languageStyle: data.languageStyle || 'HINGLISH',
         currentMode: 'ROMANTIC',
       },

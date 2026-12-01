@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import '../../../app/theme.dart';
+import '../../../core/constants/api_constants.dart';
 import '../../../core/network/socket_client.dart';
 import '../../../core/widgets/dynamic_mode_badge.dart';
 import '../../../core/widgets/glass_widgets.dart';
@@ -120,7 +122,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     final companion = user?['companion'];
     final companionName = companion?['name'] ?? 'Mira';
+    final companionAge = companion?['age'] ?? 23;
     final companionMode = companion?['currentMode'] ?? 'ROMANTIC';
+    final rawCompanionAvatar = companion?['avatarUrl']?.toString() ?? '';
+    final companionAvatarUrl = rawCompanionAvatar.startsWith('http://localhost:5000')
+        ? '${ApiConstants.socketUrl}${rawCompanionAvatar.substring('http://localhost:5000'.length)}'
+        : (rawCompanionAvatar.startsWith('/')
+            ? '${ApiConstants.socketUrl}$rawCompanionAvatar'
+            : rawCompanionAvatar);
 
     final allFriends = friendsState.friends;
     final activeChats = allFriends
@@ -286,7 +295,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             children: [
                               Row(
                                 children: [
-                                  const IridescentGlassOrb(size: 46),
+                                  if (companionAvatarUrl.isNotEmpty)
+                                    Container(
+                                      padding: const EdgeInsets.all(2),
+                                      decoration: const BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: Soulm8Theme.roseGradient,
+                                      ),
+                                      child: CircleAvatar(
+                                        radius: 21,
+                                        backgroundColor: Colors.white,
+                                        backgroundImage:
+                                            CachedNetworkImageProvider(
+                                          companionAvatarUrl,
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    const IridescentGlassOrb(size: 46),
                                   const SizedBox(width: 12),
                                   Expanded(
                                     child: Column(
@@ -295,6 +321,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                       children: [
                                         Text(
                                           'AI Companion • $companionName',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(
                                             fontSize: 16.5,
                                             fontWeight: FontWeight.w800,
@@ -302,9 +330,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                           ),
                                         ),
                                         const SizedBox(height: 2),
-                                        const Text(
-                                          'Attentive & persistent memory',
-                                          style: TextStyle(
+                                        Text(
+                                          'Age $companionAge • Attentive memory',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
                                             fontSize: 12,
                                             color: Soulm8Theme.inkSecondary,
                                           ),
@@ -343,7 +373,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ),
                               const SizedBox(height: 10),
                               SoulButton(
-                                text: 'Customize Partner (Name, Photo, Gender)',
+                                text: 'Customize Partner (Image, Name, Age)',
                                 icon: Icons.tune_rounded,
                                 isGlassySecondary: true,
                                 onPressed: () => CompanionSettingsDialog.show(

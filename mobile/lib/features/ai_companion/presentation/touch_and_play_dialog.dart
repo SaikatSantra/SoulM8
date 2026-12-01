@@ -170,14 +170,14 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       soundAsset: 'sounds/airy_bell.wav',
     ),
 
-    // Back (aligned to reference body_female_back.jpg)
+    // Back (aligned to transparent uploaded body_female_back.png)
     BodyTouchZone(
       id: 'f_b_l_shoulder',
       zoneKey: 'shoulders',
       label: 'Left Shoulder',
       isBackView: true,
       x: 0.34,
-      y: 0.225,
+      y: 0.215,
       soundAsset: 'sounds/sparkle_ting.wav',
     ),
     BodyTouchZone(
@@ -185,8 +185,8 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'shoulders',
       label: 'Right Shoulder',
       isBackView: true,
-      x: 0.69,
-      y: 0.225,
+      x: 0.67,
+      y: 0.215,
       soundAsset: 'sounds/sparkle_ting.wav',
     ),
     BodyTouchZone(
@@ -194,8 +194,8 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'upper_back',
       label: 'Upper Back',
       isBackView: true,
-      x: 0.51,
-      y: 0.285,
+      x: 0.50,
+      y: 0.275,
       soundAsset: 'sounds/heart_pulse.wav',
     ),
     BodyTouchZone(
@@ -203,8 +203,8 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'waist',
       label: 'Waist Side',
       isBackView: true,
-      x: 0.42,
-      y: 0.385,
+      x: 0.39,
+      y: 0.375,
       soundAsset: 'sounds/bubble_pop.wav',
     ),
     BodyTouchZone(
@@ -213,7 +213,7 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       label: 'Waist Side',
       isBackView: true,
       x: 0.62,
-      y: 0.385,
+      y: 0.375,
       soundAsset: 'sounds/bubble_pop.wav',
     ),
     BodyTouchZone(
@@ -221,7 +221,7 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'arms',
       label: 'Left Arm',
       isBackView: true,
-      x: 0.29,
+      x: 0.28,
       y: 0.420,
       soundAsset: 'sounds/soft_chime.wav',
     ),
@@ -230,7 +230,7 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'arms',
       label: 'Right Arm',
       isBackView: true,
-      x: 0.75,
+      x: 0.73,
       y: 0.420,
       soundAsset: 'sounds/soft_chime.wav',
     ),
@@ -239,7 +239,7 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'hands',
       label: 'Left Hand',
       isBackView: true,
-      x: 0.26,
+      x: 0.24,
       y: 0.535,
       soundAsset: 'sounds/soft_chime.wav',
     ),
@@ -248,7 +248,7 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'hands',
       label: 'Right Hand',
       isBackView: true,
-      x: 0.79,
+      x: 0.77,
       y: 0.535,
       soundAsset: 'sounds/soft_chime.wav',
     ),
@@ -257,7 +257,7 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'thighs',
       label: 'Left Thigh',
       isBackView: true,
-      x: 0.43,
+      x: 0.40,
       y: 0.605,
       soundAsset: 'sounds/airy_bell.wav',
     ),
@@ -276,7 +276,7 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       label: 'Left Calf',
       isBackView: true,
       x: 0.44,
-      y: 0.780,
+      y: 0.775,
       soundAsset: 'sounds/airy_bell.wav',
     ),
     BodyTouchZone(
@@ -284,21 +284,21 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'legs',
       label: 'Right Calf',
       isBackView: true,
-      x: 0.59,
-      y: 0.780,
+      x: 0.57,
+      y: 0.775,
       soundAsset: 'sounds/airy_bell.wav',
     ),
   ];
 
   static const List<BodyTouchZone> _maleZones = [
-    // Front (aligned to reference body_male_front.jpg)
+    // Front (aligned to transparent uploaded body_male_front.png)
     BodyTouchZone(
       id: 'm_l_shoulder',
       zoneKey: 'shoulders',
       label: 'Left Shoulder',
       isBackView: false,
-      x: 0.30,
-      y: 0.225,
+      x: 0.31,
+      y: 0.220,
       soundAsset: 'sounds/sparkle_ting.wav',
     ),
     BodyTouchZone(
@@ -306,8 +306,8 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'shoulders',
       label: 'Right Shoulder',
       isBackView: false,
-      x: 0.70,
-      y: 0.225,
+      x: 0.69,
+      y: 0.220,
       soundAsset: 'sounds/sparkle_ting.wav',
     ),
     BodyTouchZone(
@@ -316,7 +316,7 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       label: 'Left Arm',
       isBackView: false,
       x: 0.24,
-      y: 0.395,
+      y: 0.405,
       soundAsset: 'sounds/soft_chime.wav',
     ),
     BodyTouchZone(
@@ -324,8 +324,8 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'arms',
       label: 'Right Arm',
       isBackView: false,
-      x: 0.76,
-      y: 0.395,
+      x: 0.75,
+      y: 0.405,
       soundAsset: 'sounds/soft_chime.wav',
     ),
     BodyTouchZone(
@@ -333,8 +333,8 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'waist',
       label: 'Waist Side',
       isBackView: false,
-      x: 0.40,
-      y: 0.395,
+      x: 0.38,
+      y: 0.370,
       soundAsset: 'sounds/bubble_pop.wav',
     ),
     BodyTouchZone(
@@ -342,8 +342,8 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'waist',
       label: 'Waist Side',
       isBackView: false,
-      x: 0.60,
-      y: 0.395,
+      x: 0.62,
+      y: 0.370,
       soundAsset: 'sounds/bubble_pop.wav',
     ),
     BodyTouchZone(
@@ -351,8 +351,8 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'hands',
       label: 'Left Hand',
       isBackView: false,
-      x: 0.23,
-      y: 0.535,
+      x: 0.22,
+      y: 0.530,
       soundAsset: 'sounds/soft_chime.wav',
     ),
     BodyTouchZone(
@@ -360,8 +360,8 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'hands',
       label: 'Right Hand',
       isBackView: false,
-      x: 0.77,
-      y: 0.535,
+      x: 0.76,
+      y: 0.530,
       soundAsset: 'sounds/soft_chime.wav',
     ),
     BodyTouchZone(
@@ -369,8 +369,8 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'thighs',
       label: 'Left Thigh',
       isBackView: false,
-      x: 0.41,
-      y: 0.595,
+      x: 0.40,
+      y: 0.585,
       soundAsset: 'sounds/airy_bell.wav',
     ),
     BodyTouchZone(
@@ -378,8 +378,8 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'thighs',
       label: 'Right Thigh',
       isBackView: false,
-      x: 0.59,
-      y: 0.595,
+      x: 0.60,
+      y: 0.585,
       soundAsset: 'sounds/airy_bell.wav',
     ),
     BodyTouchZone(
@@ -387,8 +387,8 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'legs',
       label: 'Left Leg',
       isBackView: false,
-      x: 0.40,
-      y: 0.775,
+      x: 0.41,
+      y: 0.770,
       soundAsset: 'sounds/airy_bell.wav',
     ),
     BodyTouchZone(
@@ -396,19 +396,19 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'legs',
       label: 'Right Leg',
       isBackView: false,
-      x: 0.60,
-      y: 0.775,
+      x: 0.59,
+      y: 0.770,
       soundAsset: 'sounds/airy_bell.wav',
     ),
 
-    // Back (aligned to reference body_male_back.jpg)
+    // Back (aligned to transparent uploaded body_male_back.png)
     BodyTouchZone(
       id: 'm_b_l_shoulder',
       zoneKey: 'shoulders',
       label: 'Left Shoulder',
       isBackView: true,
-      x: 0.32,
-      y: 0.225,
+      x: 0.31,
+      y: 0.215,
       soundAsset: 'sounds/sparkle_ting.wav',
     ),
     BodyTouchZone(
@@ -416,8 +416,8 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'shoulders',
       label: 'Right Shoulder',
       isBackView: true,
-      x: 0.71,
-      y: 0.225,
+      x: 0.69,
+      y: 0.215,
       soundAsset: 'sounds/sparkle_ting.wav',
     ),
     BodyTouchZone(
@@ -425,8 +425,8 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'upper_back',
       label: 'Upper Back',
       isBackView: true,
-      x: 0.51,
-      y: 0.285,
+      x: 0.50,
+      y: 0.275,
       soundAsset: 'sounds/heart_pulse.wav',
     ),
     BodyTouchZone(
@@ -434,8 +434,8 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'waist',
       label: 'Waist Side',
       isBackView: true,
-      x: 0.41,
-      y: 0.385,
+      x: 0.38,
+      y: 0.375,
       soundAsset: 'sounds/bubble_pop.wav',
     ),
     BodyTouchZone(
@@ -444,7 +444,7 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       label: 'Waist Side',
       isBackView: true,
       x: 0.62,
-      y: 0.385,
+      y: 0.375,
       soundAsset: 'sounds/bubble_pop.wav',
     ),
     BodyTouchZone(
@@ -453,7 +453,7 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       label: 'Left Arm',
       isBackView: true,
       x: 0.24,
-      y: 0.420,
+      y: 0.405,
       soundAsset: 'sounds/soft_chime.wav',
     ),
     BodyTouchZone(
@@ -461,8 +461,8 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'arms',
       label: 'Right Arm',
       isBackView: true,
-      x: 0.78,
-      y: 0.420,
+      x: 0.75,
+      y: 0.405,
       soundAsset: 'sounds/soft_chime.wav',
     ),
     BodyTouchZone(
@@ -470,7 +470,7 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'hands',
       label: 'Left Hand',
       isBackView: true,
-      x: 0.22,
+      x: 0.23,
       y: 0.530,
       soundAsset: 'sounds/soft_chime.wav',
     ),
@@ -479,7 +479,7 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'hands',
       label: 'Right Hand',
       isBackView: true,
-      x: 0.78,
+      x: 0.77,
       y: 0.530,
       soundAsset: 'sounds/soft_chime.wav',
     ),
@@ -488,8 +488,8 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'thighs',
       label: 'Left Thigh',
       isBackView: true,
-      x: 0.42,
-      y: 0.600,
+      x: 0.40,
+      y: 0.595,
       soundAsset: 'sounds/airy_bell.wav',
     ),
     BodyTouchZone(
@@ -498,7 +498,7 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       label: 'Right Thigh',
       isBackView: true,
       x: 0.60,
-      y: 0.600,
+      y: 0.595,
       soundAsset: 'sounds/airy_bell.wav',
     ),
     BodyTouchZone(
@@ -515,7 +515,7 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
       zoneKey: 'legs',
       label: 'Right Calf',
       isBackView: true,
-      x: 0.61,
+      x: 0.59,
       y: 0.775,
       soundAsset: 'sounds/airy_bell.wav',
     ),
@@ -653,11 +653,11 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
   String _assetPath({required bool isBack}) {
     if (_bodyGender == 'male') {
       return isBack
-          ? 'assets/images/body_male_back.jpg'
-          : 'assets/images/body_male_front.jpg';
+          ? 'assets/images/body_male_back.png'
+          : 'assets/images/body_male_front.png';
     }
     return isBack
-        ? 'assets/images/body_female_back.jpg'
+        ? 'assets/images/body_female_back.png'
         : 'assets/images/body_female_front.png';
   }
 
@@ -1144,7 +1144,7 @@ class _TouchAndPlayDialogState extends State<TouchAndPlayDialog>
 
     return Center(
       child: AspectRatio(
-        aspectRatio: 440 / 920,
+        aspectRatio: 496 / 1024,
         child: ClipRRect(
           borderRadius: BorderRadius.circular(22),
           child: LayoutBuilder(

@@ -52,6 +52,7 @@ class AICompanionRepository {
 
   Future<Map<String, dynamic>> updateCompanionProfile({
     String? name,
+    int? age,
     String? gender,
     String? avatarUrl,
     String? languageStyle,
@@ -61,6 +62,7 @@ class AICompanionRepository {
         ApiConstants.aiCompanion,
         data: {
           if (name != null) 'name': name,
+          if (age != null) 'age': age,
           if (gender != null) 'gender': gender,
           if (avatarUrl != null) 'avatarUrl': avatarUrl,
           if (languageStyle != null) 'languageStyle': languageStyle,

@@ -46,67 +46,23 @@ class _CompanionSettingsDialogState
   final AICompanionRepository _repository = AICompanionRepository();
 
   late TextEditingController _nameController;
+  late TextEditingController _ageController;
   late String _selectedGender;
   String? _selectedAvatarUrl;
   bool _isSaving = false;
   bool _isUploading = false;
 
-  static String _modelUrl(String filename) =>
-      '${ApiConstants.socketUrl}/models/$filename';
-
-  static String _normalizeUrl(String? url) {
-    if (url == null || url.isEmpty) return '';
-    if (url.startsWith('http://localhost:5000')) {
-      return '${ApiConstants.socketUrl}${url.substring('http://localhost:5000'.length)}';
+  static String? _normalizeUrl(String? url) {
+    if (url == null || url.trim().isEmpty) return null;
+    final clean = url.trim();
+    if (clean.startsWith('http://localhost:5000')) {
+      return '${ApiConstants.socketUrl}${clean.substring('http://localhost:5000'.length)}';
     }
-    if (url.startsWith('/')) {
-      return '${ApiConstants.socketUrl}$url';
+    if (clean.startsWith('/')) {
+      return '${ApiConstants.socketUrl}$clean';
     }
-    return url;
+    return clean;
   }
-
-  List<Map<String, String>> get _avatarPresets => [
-        {
-          'label': 'Midnight Saree',
-          'url': _modelUrl('mira_black_saree.jpg'),
-          'gender': 'female',
-        },
-        {
-          'label': 'Festive Saree',
-          'url': _modelUrl('mira_traditional_saree.jpg'),
-          'gender': 'female',
-        },
-        {
-          'label': 'Crimson Lace',
-          'url': _modelUrl('mira_red_lace_nighty.jpg'),
-          'gender': 'female',
-        },
-        {
-          'label': 'Dreamy White',
-          'url': _modelUrl('mira_white_lace_nighty.jpg'),
-          'gender': 'female',
-        },
-        {
-          'label': 'Handsome Kabir',
-          'url': _modelUrl('kabir_male_model.jpg'),
-          'gender': 'male',
-        },
-        {
-          'label': 'Royal Kurta',
-          'url': _modelUrl('kabir_traditional_kurta.jpg'),
-          'gender': 'male',
-        },
-        {
-          'label': 'Casual Evening',
-          'url': _modelUrl('kabir_casual_shirt.jpg'),
-          'gender': 'male',
-        },
-        {
-          'label': 'Aria Glam',
-          'url': _modelUrl('foreign_female_model.jpg'),
-          'gender': 'transgender',
-        },
-      ];
 
   @override
   void initState() {
@@ -118,20 +74,16 @@ class _CompanionSettingsDialogState
         ? 'Kabir'
         : (_selectedGender == 'transgender' ? 'Aria' : 'Mira');
     _nameController = TextEditingController(text: profile['name'] ?? defaultName);
-    final rawAvatar = _normalizeUrl(profile['avatarUrl']?.toString());
-    _selectedAvatarUrl =
-        rawAvatar.isNotEmpty ? rawAvatar : _getDefaultAvatarForGender(_selectedGender);
-  }
-
-  String _getDefaultAvatarForGender(String gender) {
-    if (gender == 'male') return _modelUrl('kabir_male_model.jpg');
-    if (gender == 'transgender') return _modelUrl('foreign_female_model.jpg');
-    return _modelUrl('mira_traditional_saree.jpg');
+    _ageController = TextEditingController(
+      text: (profile['age'] ?? 23).toString(),
+    );
+    _selectedAvatarUrl = _normalizeUrl(profile['avatarUrl']?.toString());
   }
 
   @override
   void dispose() {
     _nameController.dispose();
+    _ageController.dispose();
     super.dispose();
   }
 
@@ -146,7 +98,7 @@ class _CompanionSettingsDialogState
         });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Avatar uploaded successfully! 💕'),
+            content: Text('Companion photo uploaded! 💕'),
           ),
         );
       }
@@ -173,12 +125,22 @@ class _CompanionSettingsDialogState
       return;
     }
 
+    final ageText = _ageController.text.trim();
+    final parsedAge = int.tryParse(ageText);
+    if (parsedAge == null || parsedAge < 18 || parsedAge > 99) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter an age between 18 and 99')),
+      );
+      return;
+    }
+
     setState(() => _isSaving = true);
     try {
       await _repository.updateCompanionProfile(
         name: name,
+        age: parsedAge,
         gender: _selectedGender,
-        avatarUrl: _selectedAvatarUrl,
+        avatarUrl: _selectedAvatarUrl ?? '',
       );
 
       ref.read(authControllerProvider.notifier).checkInitialAuth();
@@ -188,7 +150,7 @@ class _CompanionSettingsDialogState
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Updated to $name ($_selectedGender) 💕'),
+            content: Text('Updated $name (Age $parsedAge) 💕'),
           ),
         );
       }
@@ -240,32 +202,38 @@ class _CompanionSettingsDialogState
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Row(
-                    children: [
-                      IridescentGlassOrb(size: 32, animate: false),
-                      SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Customize Companion',
-                            style: TextStyle(
-                              color: Soulm8Theme.inkPrimary,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.3,
-                            ),
+                  const Expanded(
+                    child: Row(
+                      children: [
+                        IridescentGlassOrb(size: 32, animate: false),
+                        SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Customize Companion',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Soulm8Theme.inkPrimary,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                              Text(
+                                'Photo, name, age & persona',
+                                style: TextStyle(
+                                  color: Soulm8Theme.inkSecondary,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
                           ),
-                          Text(
-                            'Name, acting persona & portrait',
-                            style: TextStyle(
-                              color: Soulm8Theme.inkSecondary,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+                        ),
+                      ],
+                    ),
                   ),
                   GlassIconButton(
                     icon: Icons.close_rounded,
@@ -274,34 +242,36 @@ class _CompanionSettingsDialogState
                   ),
                 ],
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
 
-              // Avatar Preview & Custom Upload
+              // Custom Avatar Preview & Upload
               Center(
                 child: Stack(
                   alignment: Alignment.bottomRight,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: Soulm8Theme.roseGradient,
-                      ),
-                      child: CircleAvatar(
-                        radius: 44,
-                        backgroundColor: Colors.white,
-                        backgroundImage: (_selectedAvatarUrl != null &&
-                                _selectedAvatarUrl!.isNotEmpty)
-                            ? CachedNetworkImageProvider(_selectedAvatarUrl!)
-                            : null,
-                        child: (_selectedAvatarUrl == null ||
-                                _selectedAvatarUrl!.isEmpty)
-                            ? const Icon(
-                                Icons.person_rounded,
-                                size: 40,
-                                color: Soulm8Theme.inkSecondary,
-                              )
-                            : null,
+                    GestureDetector(
+                      onTap: _isUploading ? null : _pickCustomAvatar,
+                      child: Container(
+                        padding: const EdgeInsets.all(3.5),
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: Soulm8Theme.roseGradient,
+                        ),
+                        child: CircleAvatar(
+                          radius: 48,
+                          backgroundColor: Colors.white,
+                          backgroundImage: (_selectedAvatarUrl != null &&
+                                  _selectedAvatarUrl!.isNotEmpty)
+                              ? CachedNetworkImageProvider(_selectedAvatarUrl!)
+                              : null,
+                          child: (_selectedAvatarUrl == null ||
+                                  _selectedAvatarUrl!.isEmpty)
+                              ? const IridescentGlassOrb(
+                                  size: 56,
+                                  animate: false,
+                                )
+                              : null,
+                        ),
                       ),
                     ),
                     GestureDetector(
@@ -334,25 +304,44 @@ class _CompanionSettingsDialogState
               ),
               const SizedBox(height: 10),
 
-              Center(
-                child: TextButton.icon(
-                  onPressed: _isUploading ? null : _pickCustomAvatar,
-                  icon: const Icon(
-                    Icons.add_photo_alternate_outlined,
-                    color: Soulm8Theme.primaryRose,
-                    size: 18,
-                  ),
-                  label: Text(
-                    _isUploading
-                        ? 'Uploading...'
-                        : 'Upload Photo from Mobile Gallery',
-                    style: const TextStyle(
-                      color: Soulm8Theme.orchidDeep,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                children: [
+                  TextButton.icon(
+                    onPressed: _isUploading ? null : _pickCustomAvatar,
+                    icon: const Icon(
+                      Icons.add_photo_alternate_outlined,
+                      color: Soulm8Theme.primaryRose,
+                      size: 18,
+                    ),
+                    label: Text(
+                      _isUploading
+                          ? 'Uploading...'
+                          : 'Choose Image from Gallery',
+                      style: const TextStyle(
+                        color: Soulm8Theme.orchidDeep,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
                     ),
                   ),
-                ),
+                  if (_selectedAvatarUrl != null &&
+                      _selectedAvatarUrl!.isNotEmpty)
+                    TextButton(
+                      onPressed: _isUploading
+                          ? null
+                          : () => setState(() => _selectedAvatarUrl = null),
+                      child: const Text(
+                        'Remove Photo',
+                        style: TextStyle(
+                          color: Soulm8Theme.inkSecondary,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                ],
               ),
               const SizedBox(height: 14),
 
@@ -363,13 +352,23 @@ class _CompanionSettingsDialogState
                 hintText: 'e.g. Mira, Kabir, Aria...',
                 prefixIcon: Icons.favorite_outline_rounded,
               ),
+              const SizedBox(height: 14),
+
+              // Companion Age Input
+              SoulTextField(
+                controller: _ageController,
+                labelText: 'Companion Age',
+                hintText: 'e.g. 23',
+                prefixIcon: Icons.cake_outlined,
+                keyboardType: TextInputType.number,
+              ),
               const SizedBox(height: 18),
 
               // Gender Acting Persona Selector
               const Padding(
                 padding: EdgeInsets.only(left: 4, bottom: 8),
                 child: Text(
-                  'Partner Gender Persona (AI Strictly Acts Like This)',
+                  'Partner Gender Persona',
                   style: TextStyle(
                     color: Soulm8Theme.inkPrimary,
                     fontSize: 13,
@@ -384,7 +383,6 @@ class _CompanionSettingsDialogState
                       gender: 'female',
                       label: 'Girl 👩',
                       defaultName: 'Mira',
-                      defaultAvatar: _modelUrl('mira_traditional_saree.jpg'),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -393,7 +391,6 @@ class _CompanionSettingsDialogState
                       gender: 'male',
                       label: 'Boy 👨',
                       defaultName: 'Kabir',
-                      defaultAvatar: _modelUrl('kabir_male_model.jpg'),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -402,94 +399,14 @@ class _CompanionSettingsDialogState
                       gender: 'transgender',
                       label: 'Trans 🏳️‍⚧️',
                       defaultName: 'Aria',
-                      defaultAvatar: _modelUrl('foreign_female_model.jpg'),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 18),
-
-              // Preset Gallery Portraits
-              const Padding(
-                padding: EdgeInsets.only(left: 4, bottom: 10),
-                child: Text(
-                  'Or Select a Preset Look',
-                  style: TextStyle(
-                    color: Soulm8Theme.inkPrimary,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              SizedBox(
-                height: 100,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: _avatarPresets.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 10),
-                  itemBuilder: (context, index) {
-                    final item = _avatarPresets[index];
-                    final isSelected = _selectedAvatarUrl == item['url'];
-                    return GestureDetector(
-                      onTap: () {
-                        setState(() {
-                          _selectedAvatarUrl = item['url'];
-                        });
-                      },
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        width: 78,
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
-                          color: isSelected
-                              ? Soulm8Theme.primaryRose.withValues(alpha: 0.12)
-                              : Colors.white.withValues(alpha: 0.72),
-                          border: Border.all(
-                            color: isSelected
-                                ? Soulm8Theme.primaryRose
-                                : Soulm8Theme.hairlineBorder,
-                            width: isSelected ? 2 : 1,
-                          ),
-                        ),
-                        child: Column(
-                          children: [
-                            Expanded(
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(11),
-                                child: CachedNetworkImage(
-                                  imageUrl: item['url']!,
-                                  fit: BoxFit.cover,
-                                  width: double.infinity,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              item['label']!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                color: isSelected
-                                    ? Soulm8Theme.orchidDeep
-                                    : Soulm8Theme.inkSecondary,
-                                fontSize: 10,
-                                fontWeight: isSelected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
               const SizedBox(height: 22),
 
               SoulButton(
-                text: 'Save Persona & Appearance',
+                text: 'Save Companion Profile',
                 icon: Icons.check_circle_rounded,
                 isLoading: _isSaving,
                 onPressed: _isSaving ? null : _saveSettings,
@@ -505,7 +422,6 @@ class _CompanionSettingsDialogState
     required String gender,
     required String label,
     required String defaultName,
-    required String defaultAvatar,
   }) {
     final isSelected = _selectedGender == gender;
     return GestureDetector(
@@ -518,7 +434,6 @@ class _CompanionSettingsDialogState
               _nameController.text.isEmpty) {
             _nameController.text = defaultName;
           }
-          _selectedAvatarUrl = defaultAvatar;
         });
       },
       child: AnimatedContainer(
